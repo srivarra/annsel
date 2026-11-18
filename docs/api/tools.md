@@ -29,7 +29,6 @@ This will register the `an` accessor to the `AnnData` object.
 ```{eval-rst}
 .. autosummary::
     :toctree: ../generated
-    :template: autosummary/accessor_method.rst
 
     AnnselAccessor.filter
     AnnselAccessor.select
@@ -40,7 +39,6 @@ This will register the `an` accessor to the `AnnData` object.
 ```{eval-rst}
 .. autosummary::
     :toctree: ../generated
-    :template: autosummary/class.rst
 
     GroupByAnndata
 
