@@ -41,6 +41,8 @@ repos:
         name: Clean Jupyter Notebooks
         args:
           - --remove-empty-cells
+          - --preserve-cell-metadata
+          - tags
           - --
         files: ^docs/notebooks/.*\.ipynb$
 
