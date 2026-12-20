@@ -90,7 +90,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anndata", specifier = ">=0.12" },
+    { name = "anndata", specifier = ">=0.12.7" },
     { name = "more-itertools", specifier = ">=10.7" },
     { name = "narwhals", extras = ["pandas"], specifier = ">=2.14" },
     { name = "pooch", specifier = ">=1.8.2" },
