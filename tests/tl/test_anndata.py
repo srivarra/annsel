@@ -1,13 +1,25 @@
 import anndata as ad
 import anndata.tests.helpers as ath
+import narwhals as nw
 import numpy as np
 import pytest
+from scipy.sparse import csc_matrix, csr_matrix
 
 import annsel as an
 
 
 @pytest.mark.filter
 class TestFilterAnnData:
+    @pytest.mark.parametrize("matrix", [csr_matrix, csc_matrix])
+    @pytest.mark.parametrize("axis", ["obs", "var"])
+    def test_sparse_aligned_matrix(self, matrix, axis):
+        adata = ad.AnnData(np.arange(9).reshape(3, 3))
+        key = f"{axis}m"
+        getattr(adata, key)["scores"] = matrix([[1, 0], [0, 2], [3, 1]])
+        subset = adata.an.filter(**{key: {"scores": an.col([1]) > 0}})
+        expected = adata[1:, :] if axis == "obs" else adata[:, 1:]
+        ath.assert_adata_equal(subset, expected)
+
     def test_filter_var_names(self, lbm_dataset: ad.AnnData):
         """Test filtering by variable names."""
         adata = lbm_dataset.an.filter(var_names=an.var_names.str.starts_with("ENSG0000018"))
@@ -182,6 +194,14 @@ class TestSelectAnnData:
 
 @pytest.mark.groupby
 class TestGroupByAnnData:
+    @pytest.mark.parametrize("axis", ["obs", "var"])
+    @pytest.mark.parametrize("expr", [an.col("k").mean(), an.col("k").drop_nulls(), nw.lit(1)])
+    def test_reject_incomplete_group_keys(self, axis, expr):
+        adata = ad.AnnData(np.eye(3))
+        getattr(adata, axis)["k"] = [3.0, np.nan, 1.0]
+        with pytest.raises(ValueError, match="one value per axis entry"):
+            next(adata.an.group_by(**{axis: expr}))
+
     def test_group_by_obs(self, lbm_dataset: ad.AnnData):
         """Test grouping by observation columns."""
         groups = list(lbm_dataset.an.group_by(obs=an.col("Cell_label")))
@@ -227,6 +247,27 @@ class TestGroupByAnnData:
         # Verify each group has the correct columns in obs_dict
         for group in groups:
             assert set(group.obs_dict.keys()) == {"Cell_label", "sex"}
+
+    def test_group_data_with_repeated_names(self):
+        adata = ad.AnnData(np.array([[1], [2], [3]]))
+        adata.obs["key"] = [1, 2, 1]
+        adata.obs_names = ["same", "same", "other"]
+        groups = {g.obs_values: g for g in adata.an.group_by(obs=an.col("key"))}
+        assert groups[1,].data is groups[1,].adata
+        np.testing.assert_array_equal(groups[1,].data.X[:, 0], [1, 3])
+        np.testing.assert_array_equal(groups[2,].data.X[:, 0], [2])
+
+    def test_group_by_aliased_expression_with_missing_keys(self):
+        adata = ad.AnnData(np.arange(4).reshape(1, 4))
+        adata.var_names = ["shared", "shared", "other", "last"]
+        adata.var["feature"] = ["A1", None, "A2", "B1"]
+        groups = list(adata.an.group_by(var=an.col("feature").str.slice(0, 1).alias("prefix")))
+
+        assert len(groups) == 3
+        assert groups[0].var_dict == {"prefix": "A"}
+        np.testing.assert_array_equal(groups[0].data.X, [[0, 2]])
+        np.testing.assert_array_equal(groups[1].data.X, [[1]])
+        assert groups[2].var_dict == {"prefix": "B"}
 
     def test_group_by_no_kwargs(self, lbm_dataset: ad.AnnData):
         """Test grouping with no kwargs returns the original AnnData."""

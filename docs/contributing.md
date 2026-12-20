@@ -214,17 +214,17 @@ in the root of the repository.
 
 ### Continuous integration
 
-Continuous integration via GitHub actions will automatically run the tests on all pull requests and test
-against the minimum and maximum supported Python version.
+GitHub Actions runs the Hatch test matrix on pull requests to `main`, including when a draft becomes ready for review.
+Changes to `src/`, dependencies, or the test workflows also run SpatialData's table query tests against the PR.
+To run both checks manually, select **Actions → Test → Run workflow** and choose the branch.
 
 Additionally, there’s a CI job that tests against pre-releases of all dependencies (if there are any).
 The purpose of this check is to detect incompatibilities of new package versions early on and
 gives you time to fix the issue or reach out to the developers of the dependency before the package
 is released to a wider audience.
 
-The CI job is defined in `.github/workflows/test.yaml`,
-however the single point of truth for CI jobs is the Hatch test matrix defined in `pyproject.toml`.
-This means that local testing via hatch and remote testing on CI tests against the same python versions and uses the same environments.
+The `Test` workflow reads the Hatch matrix from `pyproject.toml`, so local and CI runs use the same environments.
+A separate schedule runs the matrix on the first and fifteenth of each month. The weekly downstream check tests against SpatialData's `main` branch.
 
 ## Publishing a release
 

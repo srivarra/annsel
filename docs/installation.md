@@ -1,6 +1,6 @@
 # Installation
 
-annsel needs Python {{ requires_python }}.
+annsel needs Python {{ requires_python }} and AnnData 0.12.7 or newer.
 We recommend [uv][], which installs Python for you and keeps each project’s dependencies in their own virtual environment.
 
 ## PyPI
