@@ -1,14 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: uv
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      python-deps:
-        patterns: ["*"]
+  # Manage Python dependencies and uv.lock manually to preserve compatibility choices.
   - package-ecosystem: pre-commit
     directory: /
     schedule:
