@@ -51,7 +51,7 @@ See {doc}`core` for operators and examples.
 
 ## Extensions
 
-See {doc}`extensions` to register your own AnnData accessor.
+Use {func}`anndata.register_anndata_namespace` to {doc}`add your own namespace <extensions>`.
 
 ## Datasets
 

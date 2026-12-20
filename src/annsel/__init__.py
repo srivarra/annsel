@@ -1,7 +1,7 @@
 from importlib.metadata import version
 
 from . import datasets
-from .core import col, obs_names, register_anndata_accessor, var_names
+from .core import col, obs_names, var_names
 from .tl import AnnselAccessor, GroupByAnndata
 
 __all__ = [
@@ -10,7 +10,6 @@ __all__ = [
     "col",
     "datasets",
     "obs_names",
-    "register_anndata_accessor",
     "var_names",
 ]
 

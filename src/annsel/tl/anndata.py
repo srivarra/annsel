@@ -3,7 +3,6 @@ from typing import Any, TypeVar
 
 import anndata as ad
 
-from annsel.core.extensions import register_anndata_accessor
 from annsel.core.typing import Predicates
 from annsel.tl._filter import _filter
 from annsel.tl._group_by import GroupByAnndata, _group_by
@@ -13,9 +12,9 @@ from annsel.tl._select import _select
 T = TypeVar("T")
 
 
-@register_anndata_accessor("an")
+@ad.register_anndata_namespace("an")
 class AnnselAccessor:
-    """An extension for AnnData."""
+    """Methods available on ``adata.an`` after importing Annsel."""
 
     def __init__(self, adata: ad.AnnData):
         self._obj: ad.AnnData = adata

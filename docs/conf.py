@@ -42,7 +42,6 @@ nb_execution_mode = "cache"
 
 intersphinx_mapping = intersphinx() | {
     "narwhals": ("https://narwhals-dev.github.io/narwhals", None),
-    "xarray": ("https://docs.xarray.dev/en/stable/", None),
 }
 
 html_static_path = ["_static"]
