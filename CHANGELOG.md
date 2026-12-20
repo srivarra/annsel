@@ -8,10 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### <!-- 4 --> 🧪 Dependencies
+- Bump the pre-commit group across 1 directory with 5 updates by [@dependabot[bot]](https://github.com/dependabot[bot]) in [#91](https://github.com/srivarra/annsel/pull/91)
 - Bump the actions-deps group with 12 updates by [@dependabot[bot]](https://github.com/dependabot[bot]) in [#92](https://github.com/srivarra/annsel/pull/92)
 
 ## New Contributors
-* @dependabot[bot] made their first contribution in [#92](https://github.com/srivarra/annsel/pull/92)
+* @dependabot[bot] made their first contribution in [#91](https://github.com/srivarra/annsel/pull/91)
 ## [0.1.2] - 2026-01-06
 
 ### <!-- 3 --> 📝 Documentation
