@@ -105,8 +105,56 @@ def test_groups_and_pipe(multi):
         multi.an.pipe((len, "data"), data=multi)
 
 
+def test_many_to_many_and_explicit_filters(multi):
+    pytest.importorskip("mulink")
+    first = an.filter(var_names=an.var_names == "g1")
+    result = multi.an.filter(mod={"rna": first}, propagate="both")
+    assert result.var_names.tolist() == ["g1", "p"]
+    assert result.link.query.ancestors("p").var_names.tolist() == ["g1", "p"]
+    assert multi.an.filter(var_names=an.var_names == "p", propagate="ancestors").n_vars == 3
+    excluded = an.filter(var_names=an.var_names == "missing")
+    assert multi.an.filter(mod={"rna": first, "protein": excluded}, propagate="descendants").var_names.tolist() == [
+        "g1"
+    ]
+    assert multi.an.filter(mod={"rna": excluded}, propagate="both").n_vars == 0
+    assert multi.an.filter(mod={"rna": excluded}).var_names.tolist() == ["p"]
+
+
+def test_transitive_many_to_many_links():
+    pytest.importorskip("mulink")
+    features = {"psm": ["s1", "s2"], "peptide": ["a", "b"], "protein": ["p1", "p2"]}
+    data = md.MuData({name: ad.AnnData(var=pd.DataFrame(index=ids)) for name, ids in features.items()})
+    # s1 -> a -> p1; s2 -> b -> p1 and p2.
+    data.link.add_link(csr_matrix((np.ones(5), ([0, 1, 2, 3, 3], [2, 3, 4, 4, 5])), shape=(6, 6)))
+    result = data.an.filter(var_names=an.var_names == "p1", propagate="both")
+    assert result.var_names.tolist() == ["s1", "s2", "a", "b", "p1"]
+    assert result.varp["feature_mapping"].nnz == 4
+    descendants = data.an.filter(var_names=an.var_names == "s2", propagate="descendants")
+    assert descendants.var_names.tolist() == ["s2", "b", "p1", "p2"]
+
+
+@pytest.mark.parametrize("direction", ["ancestors", "descendants", "both"])
+def test_mulink_hierarchy(direction):
+    mulink = pytest.importorskip("mulink")
+    data = mulink.simulate.hierarchical_mudata(n_mod=3, varp_key="edges")
+    seed = "mod1-0"
+    expected = {seed}
+    for query in ("ancestors", "descendants"):
+        if direction in (query, "both"):
+            expected.update(getattr(data.link.query, query)(seed, key="edges").var_names)
+    result = data.an.filter(
+        mod={"mod1": an.filter(var_names=an.var_names == seed)}, propagate=direction, link_key="edges"
+    )
+    assert result.var_names.tolist() == [v for v in data.var_names if v in expected]
+    assert result.varp["edges"].shape == (len(expected), len(expected))
+
+
 def test_invalid_operations(multi):
     with pytest.raises(KeyError, match="unknown"):
         multi.an.select(mod=["unknown"])
     with pytest.raises(TypeError, match=r"an\.filter"):
         multi.an.filter(mod={"rna": an.select()})
+    with pytest.raises(ValueError, match="feature filter"):
+        multi.an.filter(obs=an.col("donor") == "two", propagate="both")
+    with pytest.raises(ValueError, match="propagate"):
+        multi.an.filter(var_names=an.var_names == "p", propagate="sideways")
