@@ -73,6 +73,10 @@ dependencies = [
 mudata = [
     { name = "mudata" },
 ]
+mulink = [
+    { name = "mudata" },
+    { name = "mulink" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -105,13 +109,15 @@ test = [
 requires-dist = [
     { name = "anndata", specifier = ">=0.12.7" },
     { name = "mudata", marker = "extra == 'mudata'", specifier = ">=0.4.2" },
+    { name = "mudata", marker = "extra == 'mulink'", specifier = ">=0.4.2" },
+    { name = "mulink", marker = "extra == 'mulink'", specifier = ">=0.0.3" },
     { name = "narwhals", extras = ["pandas"], specifier = ">=2.14" },
     { name = "pooch", specifier = ">=1.8.2" },
     { name = "session-info2" },
     { name = "tqdm", specifier = ">=4" },
     { name = "universal-pathlib", specifier = ">=0.2" },
 ]
-provides-extras = ["mudata"]
+provides-extras = ["mudata", "mulink"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1773,6 +1779,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/52/f5/051ee3e2d234336b44a4324f88df25c56e8112722e0c3e1f9dacaa585783/mudata-0.4.2.tar.gz", hash = "sha256:4ad1d6f358425fb746ee701f8fd7d24febda4f672cc81304913159339980ded5", size = 56320, upload-time = "2026-12-04T18:42:37.854Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8f/78/84ae36d012e38bddf2de9406866debc1da616bf3acdfaa64ea30ec879b32/mudata-0.4.2-py3-none-any.whl", hash = "sha256:d28fa86fc1e9cad4a87fc700702a5ffd71f66388e5bc115e9eda10709e5e267b", size = 51131, upload-time = "2026-12-04T18:42:36.82Z" },
+]
+
+[[package]]
+name = "mulink"
+version = "0.0.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "mudata" },
+    { name = "networkx" },
+    { name = "session-info2" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e8/51/91c482dc431540c15fc72d221748347189928d70cc05d94d1762d6345243/mulink-0.0.3.tar.gz", hash = "sha256:8ac210200eefc5879aa753de25e420fab5ef134083837bf89fffbe66413953af", size = 710560, upload-time = "2026-09-05T19:14:44.209Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6c/00/e5d80afe8c91aef19fee2db186d64a76dae2fb48fca2c0d96fa14e767319/mulink-0.0.3-py3-none-any.whl", hash = "sha256:e2bcdc90d79a4772ff8205e558ec2cae1bdde23c86dad2d7101544f409fc9ca8", size = 9975, upload-time = "2026-09-05T19:14:42.717Z" },
 ]
 
 [[package]]

@@ -31,6 +31,7 @@ dependencies = [
   "universal-pathlib>=0.2",
 ]
 optional-dependencies.mudata = [ "mudata>=0.4.2" ]
+optional-dependencies.mulink = [ "mudata>=0.4.2", "mulink>=0.0.3" ]
 # https://docs.pypi.org/project_metadata/#project-urls
 urls.Documentation = "https://annsel.readthedocs.io/"
 urls.Homepage = "https://github.com/srivarra/annsel"
@@ -90,7 +91,7 @@ envs.hatch-test.overrides.matrix.deps.extra-dependencies = [
   { value = "anndata==0.12.7", if = [ "min" ] },
 ]
 envs.hatch-test.overrides.matrix.deps.features = [
-  { value = "mudata", if = [ "multimodal" ] },
+  { value = "mulink", if = [ "multimodal" ] },
 ]
 # Pin the pandas major version per matrix cell so both lines are exercised (#77).
 envs.hatch-test.overrides.matrix.pandas.dependencies = [

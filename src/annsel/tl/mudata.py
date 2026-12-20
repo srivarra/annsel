@@ -1,8 +1,11 @@
 from collections.abc import Iterable, Mapping
+from importlib.util import find_spec
+from typing import Literal
 
 import mudata as md
 import numpy as np
 import pandas as pd
+from scipy.sparse import csr_matrix
 
 from annsel.core.typing import Predicates
 from annsel.tl._accessor import BaseAccessor
@@ -10,6 +13,8 @@ from annsel.tl._filter import _filter_df
 from annsel.tl._group_by import Group, _positions
 from annsel.tl._operations import Filter, Select
 from annsel.tl._select import _select_df
+
+type Direction = Literal["ancestors", "descendants", "both"]
 
 
 def _matches(frame: pd.DataFrame, condition: Predicates) -> np.ndarray:
@@ -44,6 +49,23 @@ def _restrict(mask: np.ndarray, mapping: np.ndarray, local: np.ndarray, *, share
     mask &= lookup[mapping]
 
 
+def _linked(mdata: md.MuData, seeds: np.ndarray, direction: Direction, key: str) -> np.ndarray:
+    if direction not in ("ancestors", "descendants", "both"):
+        raise ValueError("propagate must be 'ancestors', 'descendants', 'both', or None")
+    if find_spec("mulink") is None:
+        raise ImportError("Install annsel[mulink] to propagate feature filters")
+    from mulink.query import get_ancestors, get_descendants
+
+    graph = csr_matrix(mdata.varp[key])
+    vertices = np.flatnonzero(seeds)
+    if vertices.size:
+        if direction in ("ancestors", "both"):
+            seeds[get_ancestors(vertices, graph)] = True
+        if direction in ("descendants", "both"):
+            seeds[get_descendants(vertices, graph)] = True
+    return seeds
+
+
 class GroupByMuData(Group[md.MuData]):
     """A MuData subset and its global grouping keys."""
 
@@ -72,6 +94,8 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
         obsm: Mapping[str, Predicates] | None = None,
         varm: Mapping[str, Predicates] | None = None,
         mod: Mapping[str, Filter] | None = None,
+        propagate: Direction | None = None,
+        link_key: str = "feature_mapping",
         copy: bool = False,
     ) -> md.MuData:
         """Filter global annotations and apply ``an.filter`` conditions to named modalities."""
@@ -79,6 +103,7 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
         spec = Filter(obs=obs, var=var, obs_names=obs_names, var_names=var_names, obsm=obsm, varm=varm)
         rows = _mask(data, spec, "obs")
         cols = _mask(data, spec, "var")
+        sources = None
         for name, operation in (mod or {}).items():
             if not isinstance(operation, Filter):
                 raise TypeError("mod values must be an.filter(...) operations")
@@ -93,6 +118,20 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
                 if cols is None:
                     cols = np.ones(data.n_vars, dtype=bool)
                 _restrict(cols, data.varmap[name], local_var, shared=data.axis != 0)
+                if propagate is not None:
+                    if sources is None:
+                        sources = np.zeros(data.n_vars, dtype=bool)
+                    sources |= data.varmap[name] > 0
+
+        if propagate is not None:
+            if cols is None:
+                raise ValueError("Propagation requires a feature filter")
+            if sources is None:
+                cols = _linked(data, cols, propagate, link_key)
+            else:
+                # Explicit constraints always win over features reached through links.
+                sources &= cols
+                cols &= _linked(data, sources, propagate, link_key)
 
         result = data[slice(None) if rows is None else rows, slice(None) if cols is None else cols]
         return result.copy() if copy else result
