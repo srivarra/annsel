@@ -1,4 +1,4 @@
-# AnnData accessor
+# AnnData
 
 Importing `annsel` registers `adata.an` on both new and existing AnnData objects.
 Use `an` for the imported module and `adata.an` for methods bound to your data.
