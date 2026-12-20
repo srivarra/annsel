@@ -153,7 +153,8 @@ prek install --install-hooks
 ```
 
 in the root of the repository.
-The `--install-hooks` flag pre-stages all hook environments up front, so your first commit isn't slowed down by setup.
+Install [uv][] as well. The type checker uses it to create an isolated Python 3.13 environment
+with the versions of [ty][], MuData, MuLink and other dependencies recorded in `uv.lock`.
 
 The hooks also run in CI on every pull request via the `prek` workflow.
 If CI reports an issue you didn't catch locally, run `prek run --all-files`, commit the fixes, and push.
@@ -165,6 +166,22 @@ Consider enabling this option for [ruff][ruff-editors] and [biome][biome-editors
 [pre-commit]: https://pre-commit.com/
 [ruff-editors]: https://docs.astral.sh/ruff/integrations/
 [biome-editors]: https://biomejs.dev/guides/integrate-in-editor/
+
+### Type checking
+
+Run the same type check as CI from the repository root:
+
+```bash
+prek run ty --all-files
+```
+
+The hook checks `src/annsel` and the examples in `tests/typing`.
+These examples use `typing.assert_type` to check what callers get back from `group_by` and `pipe`.
+For a call that must fail, use a rule-specific `# ty: ignore[...]` comment.
+The hook treats warnings as errors, so an unused ignore fails the check if ty starts accepting the call.
+After changing dependencies in `pyproject.toml`, run `uv lock` and include `uv.lock` in your commit.
+
+[ty]: https://docs.astral.sh/ty/
 
 (writing-tests)=
 

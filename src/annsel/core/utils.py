@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Collection
 from functools import reduce
 from operator import and_
 
@@ -8,7 +8,7 @@ import pandas as pd
 
 def _get_final_indices(
     obj_names: pd.Index,
-    *idx: Iterable,
+    *idx: Collection,
 ) -> pd.Index:
     """Given an iterable of indices, return the intersection of the indices w.r.t. the var_names or the obs_names.
 
