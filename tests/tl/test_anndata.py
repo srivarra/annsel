@@ -1,5 +1,6 @@
 import anndata as ad
 import anndata.tests.helpers as ath
+import narwhals as nw
 import numpy as np
 import pytest
 
@@ -182,6 +183,14 @@ class TestSelectAnnData:
 
 @pytest.mark.groupby
 class TestGroupByAnnData:
+    @pytest.mark.parametrize("axis", ["obs", "var"])
+    @pytest.mark.parametrize("expr", [an.col("k").mean(), an.col("k").drop_nulls(), nw.lit(1)])
+    def test_reject_incomplete_group_keys(self, axis, expr):
+        adata = ad.AnnData(np.eye(3))
+        getattr(adata, axis)["k"] = [3.0, np.nan, 1.0]
+        with pytest.raises(ValueError, match="one value per axis entry"):
+            next(adata.an.group_by(**{axis: expr}))
+
     def test_group_by_obs(self, lbm_dataset: ad.AnnData):
         """Test grouping by observation columns."""
         groups = list(lbm_dataset.an.group_by(obs=an.col("Cell_label")))

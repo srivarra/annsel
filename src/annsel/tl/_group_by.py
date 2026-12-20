@@ -88,7 +88,11 @@ def _groups(
         return
     if isinstance(frame, Dataset2D):
         frame = frame.to_memory()
-    selected = nw.from_native(_positions(frame), eager_only=True).select(columns)
+    positioned = _positions(frame)
+    selected = nw.from_native(positioned, eager_only=True).select(columns)
+    # A reduction can produce a valid-looking index containing only position zero.
+    if not selected.to_native().index.equals(positioned.index):
+        raise ValueError("Grouping expressions must return one value per axis entry in the original order")
     names = selected.columns
     for values, group in selected.group_by(names, drop_null_keys=False):
         yield dict(zip(names, values, strict=True)), group.to_native().index.to_numpy()

@@ -108,6 +108,12 @@ class BaseAccessor[T: _AnnotatedData, G: Group[Any]]:
         same type as the input. Without grouping columns, return the original
         object or its copy directly.
 
+        Raises
+        ------
+        ValueError
+            On iteration, if a grouping expression changes the length or
+            order of the axis. Use row-wise expressions rather than reductions.
+
         See Also
         --------
         annsel.Group : Access a subset and its grouping keys.

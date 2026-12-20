@@ -30,6 +30,13 @@ def multi():
     return data
 
 
+@pytest.mark.parametrize("axis", ["obs", "var"])
+def test_reject_reduced_group_keys(multi, axis):
+    getattr(multi, axis)["k"] = [3, 1, 4]
+    with pytest.raises(ValueError, match="one value per axis entry"):
+        next(multi.an.group_by(**{axis: an.col("k").mean()}))
+
+
 def test_global_and_local_alignment(multi):
     result = multi.an.filter(obs=an.col("donor") == "two", mod={"rna": an.filter(var=an.col("keep"))})
     assert result.is_view
