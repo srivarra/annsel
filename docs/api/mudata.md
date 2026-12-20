@@ -1,6 +1,6 @@
 # MuData
 
-Install `pip install 'annsel[mudata]'` for the `mdata.an` namespace. Importing `annsel` registers the namespace when MuData is available.
+Install `pip install 'annsel[mudata]'` for the `mdata.an` namespace or `pip install 'annsel[mulink]'` for both MuData and feature graph queries. Importing `annsel` registers the namespace when MuData is available.
 
 ## Filter
 
@@ -47,3 +47,25 @@ for group in mdata.an.group_by(obs=an.col("donor")):
 ```
 
 `mdata.an.pipe(func)` calls `func(mdata)`. Use `mdata.an.pipe((func, "data"))` to call `func(data=mdata)` instead.
+
+## Follow MuLink feature links
+
+[MuLink](https://github.com/lucas-diedrich/mulink) stores directed feature links in `mdata.varp`. Pass `link_key` for a graph other than `feature_mapping`.
+
+```python
+import mulink
+
+mdata = mulink.simulate.hierarchical_mudata(n_mod=3)
+subset = mdata.an.filter(
+    mod={"mod1": an.filter(var_names=an.var_names == "mod1-0")},
+    propagate="both",
+)
+```
+
+By default, Annsel does not traverse links. With propagation, the result contains the matching features and any features reachable from them in the requested direction:
+
+- `ancestors` follows incoming edges across all levels.
+- `descendants` follows outgoing edges across all levels.
+- `both` takes the union of those two queries without switching direction mid-path.
+
+A link to any matching feature suffices. Local feature filters define the starting features, and explicit local and global conditions still restrict the result. With only a global feature filter, its matches are the starting features and the query can expand beyond them. No matches produce an empty feature axis. MuData slices the graph along with the features.
