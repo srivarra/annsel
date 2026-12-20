@@ -8,7 +8,8 @@
 .. currentmodule:: annsel.datasets
 ```
 
-## Cell $\times$ Gene Datasets
+The examples in {doc}`../notebooks/all_of_annsel` use this dataset.
+The first call downloads the file from CELLxGENE. Subsequent calls use the cached file.
 
 ```{eval-rst}
 .. autosummary::
