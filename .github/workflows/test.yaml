@@ -25,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       envs: ${{ steps.get-envs.outputs.envs }}
+      downstream: ${{ steps.changes.outputs.downstream }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -33,6 +34,15 @@ jobs:
           persist-credentials: false
       - name: Install uv
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+      - name: Check for downstream-relevant changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          # Compare the PR merge commit to its base parent.
+          files=$(git diff --name-only HEAD^1 HEAD -- src/ pyproject.toml uv.lock .github/workflows/{test,downstream}.yaml)
+          if [[ -n "$files" ]]; then
+            echo "downstream=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Get test environments
         id: get-envs
         run: |
@@ -94,6 +104,11 @@ jobs:
           fail_ci_if_error: true
           use_oidc: true
 
+  downstream:
+    needs: get-environments
+    if: needs.get-environments.outputs.downstream == 'true'
+    uses: ./.github/workflows/downstream.yaml
+
   # Check that all tests defined above pass. This makes it easy to set a single "required" test in branch
   # protection instead of having to update it frequently. See https://github.com/re-actors/alls-green#why.
   check:
@@ -102,8 +117,10 @@ jobs:
     needs:
       - get-environments
       - test
+      - downstream
     runs-on: ubuntu-latest
     steps:
         - uses: re-actors/alls-green@05ac9388f0aebcb5727afa17fcccfecd6f8ec5fe # v1.2.2
           with:
+            allowed-skips: downstream
             jobs: ${{ toJSON(needs) }}
