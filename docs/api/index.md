@@ -1,17 +1,83 @@
-# API
+# API reference
 
-Import `annsel` as:
+Import Annsel to register the `adata.an` namespace on {class}`~anndata.AnnData` objects.
 
 ```python
 import annsel as an
 ```
 
-```{toctree}
-:maxdepth: 1
+## AnnData accessor
 
-core
+Call these methods on `adata.an`, for example `adata.an.filter(obs=an.col("n_genes") >= 200)`.
+
+```{eval-rst}
+.. currentmodule:: annsel
+
+.. autosummary::
+   :nosignatures:
+
+   ~AnnselAccessor.filter
+   ~AnnselAccessor.select
+   ~AnnselAccessor.group_by
+   ~AnnselAccessor.pipe
+```
+
+## Expressions
+
+Use `an.col` for columns and `an.obs_names` or `an.var_names` for index labels.
+See {doc}`core` for operators and examples.
+
+```{eval-rst}
+.. currentmodule:: annsel.core.expr
+
+.. autosummary::
+   :nosignatures:
+
+   col
+   obs_names
+   var_names
+```
+
+## Group objects
+
+```{eval-rst}
+.. currentmodule:: annsel
+
+.. autosummary::
+   :nosignatures:
+
+   GroupByAnndata
+```
+
+## Extensions
+
+See {doc}`extensions` to register your own AnnData accessor.
+
+## Datasets
+
+```{eval-rst}
+.. currentmodule:: annsel.datasets
+
+.. autosummary::
+   :nosignatures:
+
+   leukemic_bone_marrow_dataset
+```
+
+## Types
+
+{data}`~annsel.core.typing.Predicate` describes a single input.
+{obj}`~annsel.core.typing.Predicates` also accepts an iterable of inputs.
+See {doc}`types` for how each method uses them.
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+
 tools
+core
+groups
 extensions
 datasets
-
+types
 ```

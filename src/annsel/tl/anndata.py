@@ -32,50 +32,60 @@ class AnnselAccessor:
         layer: str | None = None,
         copy: bool = False,
     ) -> ad.AnnData:
-        """Filter the AnnData object by the given predicates.
+        """Keep observations and variables that meet the specified conditions.
 
         Parameters
         ----------
         obs
-            Predicates to filter the observations by.
+            Test columns in ``adata.obs`` to keep matching observations.
         var
-            Predicates to filter the variables by.
+            Test columns in ``adata.var`` to keep matching variables.
         x
-            Predicates to filter the data by.
+            Test expression values in ``adata.X`` to keep observations.
+            Use variable names as column names.
         obs_names
-            Predicates to filter the observation names by.
+            Match observation IDs with :data:`annsel.core.expr.obs_names`.
         var_names
-            Predicates to filter the variable names by.
+            Match variable IDs with :data:`annsel.core.expr.var_names`.
         obsm
-            A mapping of obsm keys and predicates to filter the obsm matrices by.
+            Map keys in ``adata.obsm`` to conditions on matrix columns.
+            Each condition filters observations.
         varm
-            A mapping of varm keys and predicates to filter the varm matrices by.
+            Map keys in ``adata.varm`` to conditions on matrix columns.
+            Each condition filters variables.
         layer
-            The layer to filter.
+            Evaluate ``x`` on ``adata.layers[layer]`` instead of ``adata.X``.
         copy
-            Whether to return a copy of the AnnData object.
+            Return an independent copy instead of a view.
 
         Returns
         -------
-        The filtered AnnData object.
+        The subset of observations and variables, with aligned annotations.
+
+        See Also
+        --------
+        annsel.AnnselAccessor.select : Keep columns by name.
+        annsel.core.expr.col : Build a column expression.
+
+        Notes
+        -----
+        A tuple of conditions requires all of them to match. Use ``|`` for alternatives.
+        Filtering with ``x`` calls :meth:`anndata.AnnData.to_df`, which converts
+        the entire matrix or layer to a dense array if it is sparse.
 
         Examples
         --------
         >>> import annsel as an
         >>> adata = an.datasets.leukemic_bone_marrow_dataset()
-        >>> adata.an.filter(
-        ...     obs=(
-        ...         an.col(["Cell_label"]).is_in(["Classical Monocytes", "CD8+CD103+ tissue resident memory T cells"]),
-        ...         an.col(["sex"]) == "male",
-        ...     ),
-        ...     var=an.col(["vst.mean"]) >= 3,
-        ... )
-        AnnData object with n_obs × n_vars = 6741 × 458
-             obs: 'Cluster_ID', 'donor_id', 'Sample_Tag', 'Cell_label', 'is_primary_data', 'organism_ontology_term_id', 'self_reported_ethnicity_ontology_term_id', 'assay_ontology_term_id', 'tissue_ontology_term_id', 'Genotype', 'development_stage_ontology_term_id', 'sex_ontology_term_id', 'disease_ontology_term_id', 'cell_type_ontology_term_id', 'suspension_type', 'tissue_type', 'cell_type', 'assay', 'disease', 'organism', 'sex', 'tissue', 'self_reported_ethnicity', 'development_stage', 'observation_joinid'
-             var: 'vst.mean', 'vst.variance', 'vst.variance.expected', 'vst.variance.standardized', 'vst.variable', 'feature_is_filtered', 'Unnamed: 0', 'feature_name', 'feature_reference', 'feature_biotype', 'feature_length', 'feature_type'
-             uns: 'cell_type_ontology_term_id_colors', 'citation', 'default_embedding', 'schema_reference', 'schema_version', 'title'
-             obsm: 'X_bothumap', 'X_pca', 'X_projected', 'X_projectedmean', 'X_tsneni', 'X_umapni'
+        >>> monocytes = an.col("Cell_label") == "Classical Monocytes"
+        >>> adata.an.filter(obs=monocytes).shape
+        (9935, 458)
+        >>> adata.an.filter(var=an.col("vst.mean") >= 3).shape
+        (31586, 67)
+        >>> adata.an.filter(obs=monocytes, var=an.col("vst.mean") >= 3).shape
+        (9935, 67)
 
+        See :ref:`tutorial-filter` for layers, embeddings, and index labels.
         """
         _adata = _filter(self._obj, obs, var, x, obs_names, var_names, obsm, varm, layer)
         return _adata if not copy else _adata.copy()
@@ -87,39 +97,49 @@ class AnnselAccessor:
         x: Predicates | None = None,
         copy: bool = False,
     ) -> ad.AnnData:
-        """Select the AnnData object by the given predicates.
+        """Select annotation columns and features by name.
 
         Parameters
         ----------
         obs
-            Predicates to filter the observations by.
+            Columns to keep in ``adata.obs``. All observations remain.
         var
-            Predicates to filter the variables by.
+            Columns to keep in ``adata.var``. This does not select genes.
         x
-            Predicates to filter the data by.
-        layer
-            The layer to filter.
+            Features to keep by name in ``adata.var_names``. This also subsets
+            the rows of ``adata.var`` and other variable-aligned data.
         copy
-            Whether to return a copy of the AnnData object.
+            Make an additional copy of the result.
 
         Returns
         -------
-        The selected AnnData object.
+        An AnnData object with the selected columns. Omitted arguments keep all
+        columns on the corresponding table or matrix.
+
+        See Also
+        --------
+        annsel.AnnselAccessor.filter : Subset observations and variables by value.
+        annsel.core.expr.col : Specify one or more column names.
+
+        Notes
+        -----
+        Assigning the selected annotation tables can materialize the AnnData
+        view even when ``copy=False``. Selecting with ``x`` also calls
+        :meth:`anndata.AnnData.to_df`, which densifies sparse matrices.
 
         Examples
         --------
         >>> import annsel as an
         >>> adata = an.datasets.leukemic_bone_marrow_dataset()
-        >>> adata.an.select(
+        >>> subset = adata.an.select(
         ...     obs=an.col(["Cell_label", "sex"]),
-        ...     var=an.col(["feature_name"]),
-        ...     x=an.col(["ENSG00000205336"]),
+        ...     var=an.col("feature_name"),
+        ...     x=an.col("ENSG00000205336"),
         ... )
-        AnnData object with n_obs × n_vars = 31586 × 1
-            obs: 'Cell_label', 'sex'
-            var: 'feature_name'
-            uns: 'cell_type_ontology_term_id_colors', 'citation', 'default_embedding', 'schema_reference', 'schema_version', 'title'
-            obsm: 'X_bothumap', 'X_pca', 'X_projected', 'X_projectedmean', 'X_tsneni', 'X_umapni'
+        >>> subset.shape
+        (31586, 1)
+
+        See :ref:`tutorial-select` for the distinction between ``var`` and ``x``.
         """
         _adata = _select(self._obj, obs, var, x)
         return _adata if not copy else _adata.copy()
@@ -130,33 +150,44 @@ class AnnselAccessor:
         var: Predicates | None = None,
         copy: bool = False,
     ) -> ad.AnnData | Generator[GroupByAnndata, None, None]:
-        """Group the AnnData object by the given predicates.
+        """Iterate over subsets grouped by observation or variable annotations.
 
         Parameters
         ----------
         obs
-            Predicates to group the observations by.
+            Columns in ``obs`` that define observation groups.
         var
-            Predicates to group the variables by.
+            Columns in ``var`` that define variable groups.
         copy
-            Whether to return a copy of the AnnData object when grouping.
-            If obs and var are both None, returns a copy of the original AnnData object if True, otherwise returns the original object.
+            Copy each subset instead of returning a view.
 
         Returns
         -------
-        The original AnnData object (or a copy) if both `obs` and `var` are `None`.
-        Otherwise, returns a generator that yields `GroupByAnndata` objects for each group.
+        An iterator of groups. Each group's ``adata`` holds a subset of the
+        same type as the input. Without grouping columns, return the original
+        object or its copy directly.
+
+        See Also
+        --------
+        annsel.GroupByAnndata : Access a subset and its grouping keys.
+        annsel.AnnselAccessor.filter : Apply conditions within a group.
+
+        Notes
+        -----
+        On first iteration, Annsel prepares the indices for all groups on each
+        axis. It then yields one subset at a time. Grouping both axes yields
+        every combination of observation and variable groups.
 
         Examples
         --------
         >>> import annsel as an
         >>> adata = an.datasets.leukemic_bone_marrow_dataset()
-        >>> groups = adata.an.group_by(
-        ...     obs=an.col(["Cell_label", "sex"]),
-        ...     var=an.col(["feature_name"]),
-        ... )
-        >>> for group in groups:
-        ...     print(group.obs_dict, group.var_dict)
+        >>> groups = adata.an.group_by(obs=an.col("donor_id"), var=an.col("feature_type"))
+        >>> group = next(groups)
+        >>> group.adata.is_view
+        True
+
+        See :ref:`tutorial-group-by` for iteration and group metadata.
         """
         # Handle the case where no grouping is requested
         if obs is None and var is None:
@@ -167,61 +198,36 @@ class AnnselAccessor:
         return gb_adata
 
     def pipe(self, func: Callable[..., T] | tuple[Callable[..., T], str], *args: Any, **kwargs: Any) -> Any:
-        """
-        Apply chainable functions ``func(self, *args, **kwargs)`` that expect :class:`~anndata.AnnData`.
+        """Pass the current object to a callable and return its result.
 
         Parameters
         ----------
         func
-            Function to apply to this :class:`~anndata.AnnData` object. ``args``, and ``kwargs`` are passed into ``func``.
-            Alternatively a ``(callable, data_keyword)`` tuple where ``data_keyword`` is a string indicating
-            the keyword of ``callable`` that expects the xarray object.
+            A callable accepting the object as its first argument, or a
+            ``(callable, keyword)`` tuple to pass the object by keyword.
         *args
-            Positional arguments passed into ``func``.
+            Additional positional arguments for the callable.
         **kwargs
-            Keyword arguments passed into ``func``.
+            Additional keyword arguments for the callable.
 
         Returns
         -------
-            The return type of ``func``.
+        Whatever the callable returns. Continue chaining with ``.an`` only
+        if the result is an AnnData object.
 
         Raises
         ------
         ValueError
-            When the data target is both the pipe target and a keyword argument.
-
-        Notes
-        -----
-        Use ``.pipe`` when chaining together functions that expect AnnData objects, e.g., instead of writing
-
-        .. code:: python
-
-            f(g(h(adata), arg1=a), arg2=b, arg3=cs)
-
-        You can write
-
-        .. code:: python
-
-            (adata.an.pipe(h).pipe(g, arg1=a).an.pipe(f, arg2=b, arg3=c))
-
-        If you have a function that takes the data as (say) the second argument, pass a tuple indicating
-        which keyword expects the data. For example suppose ``f`` takes its data as ``arg2``
-
-        .. code:: python
-
-            (adata.an.pipe(h).pipe(g, arg1=a).an.pipe((f, "arg2"), arg1=a, arg3=c))
-
-        See Also
-        --------
-        pandas.DataFrame.pipe
-        xarray.DataArray.pipe
-        xarray.Dataset.pipe
+            If the data keyword in ``func`` also appears in ``kwargs``.
 
         Examples
         --------
         >>> import annsel as an
         >>> adata = an.datasets.leukemic_bone_marrow_dataset()
-        >>> adata.an.pipe(sc.pl.embedding, basis="X_tsneni", color="Cell_label")
+        >>> adata.an.filter(var=an.col("vst.mean") >= 3).an.pipe(len)
+        31586
+
+        See :ref:`tutorial-pipe` for keyword arguments and Scanpy examples.
         """
         if isinstance(func, tuple):
             func, target = func

@@ -78,38 +78,35 @@ class CXRDatasetsRegistry(Enum):
 def leukemic_bone_marrow_dataset(
     backed: bool | Literal["r", "r+"] | None = None,
 ) -> ad.AnnData:
-    """Load a leukemic bone marrow cytometry dataset.
-
-    This single cell cytometry dataset is from 15 leukemic bone marrow donors. It consists of
-    31,586 cells and 458 genes.
-
-    The saved file contains the following notable metrics (and more):
-        - `obs`: clustering information, cell type associations, developmental stage,
-        - `var`: vst.mean, vst.variance, feature_name, feature_type
-        - `uns`: cell_type_ontology_term_id_colors
-        - `obsm`: PCA, UMAP and tSNE embeddings
+    """Load bone marrow data from 15 donors with leukemia.
 
     Parameters
     ----------
     backed
-        Whether to load the dataset in backed mode.
+        Use ``None`` to load the data into memory, ``"r"`` for read-only
+        file access, or ``"r+"`` to allow writes to the cached file.
+
+    Returns
+    -------
+    An AnnData object with 31,586 cells, 458 genes, cell type and donor
+    annotations, and embeddings in ``obsm``.
 
     Notes
     -----
-    View the dataset at `CxG`_.
+    The first call downloads 25.7 MB from `CELLxGENE`_.
+
+    .. _CELLxGENE: https://cellxgene.cziscience.com/e/b3a5a10f-b1cb-4e8e-abce-bf345448625b.cxg/
 
     References
     ----------
     :cite:p:`Triana2021`
 
-    Download Size: 25.7 MB
-
-    .. _CxG: https://cellxgene.cziscience.com/e/b3a5a10f-b1cb-4e8e-abce-bf345448625b.cxg/
-
-    Returns
-    -------
-    The Leukemic Bone Marrow Donors dataset as an AnnData object.
-
+    Examples
+    --------
+    >>> import annsel as an
+    >>> adata = an.datasets.leukemic_bone_marrow_dataset()
+    >>> adata.shape
+    (31586, 458)
     """
     _adata_path: UPath = CXRDatasetsRegistry.LEUKEMIC_BONE_MARROW_DONORS.fetch()
 
