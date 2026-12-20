@@ -1,6 +1,8 @@
 from importlib.metadata import version
 from importlib.util import find_spec
 
+from narwhals import selectors
+
 from . import datasets
 from .core import col, obs_names, var_names
 from .tl import AnnselAccessor, Group, GroupByAnndata
@@ -22,6 +24,7 @@ __all__ = [
     "filter",
     "obs_names",
     "select",
+    "selectors",
     "var_names",
 ]
 

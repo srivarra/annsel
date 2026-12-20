@@ -49,6 +49,7 @@ With [MuLink](mudata.md#follow-mulink-feature-links), `filter` can also keep lin
 ## Expressions
 
 Use `an.col` for columns and `an.obs_names` or `an.var_names` for index labels.
+Use [`an.selectors`](core.md#selectors) to choose columns by name pattern or dtype.
 See {doc}`core` for operators and examples.
 
 ```{eval-rst}

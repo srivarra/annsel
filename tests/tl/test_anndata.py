@@ -2,6 +2,7 @@ import anndata as ad
 import anndata.tests.helpers as ath
 import narwhals as nw
 import numpy as np
+import pandas as pd
 import pytest
 from scipy.sparse import csc_matrix, csr_matrix
 
@@ -15,7 +16,8 @@ class TestFilterAnnData:
     def test_sparse_aligned_matrix(self, matrix, axis):
         adata = ad.AnnData(np.arange(9).reshape(3, 3))
         key = f"{axis}m"
-        getattr(adata, key)["scores"] = matrix([[1, 0], [0, 2], [3, 1]])
+        aligned = adata.obsm if axis == "obs" else adata.varm
+        aligned["scores"] = matrix([[1, 0], [0, 2], [3, 1]])
         subset = adata.an.filter(**{key: {"scores": an.col([1]) > 0}})
         expected = adata[1:, :] if axis == "obs" else adata[:, 1:]
         ath.assert_adata_equal(subset, expected)
@@ -166,6 +168,35 @@ class TestPipeAnnData:
 
 @pytest.mark.select
 class TestSelectAnnData:
+    def test_annotation_selectors(self):
+        from annsel import selectors as cs
+
+        adata = ad.AnnData(np.eye(2))
+        adata.obs["qc_count"] = [1, 2]
+        adata.obs["qc_pass"] = [True, False]
+        adata.obs["donor"] = pd.Categorical(["A", "B"])
+        adata.obs["other"] = [3, 4]
+        adata.var["vst.mean"] = [2.0, 4.0]
+        adata.var["name"] = ["x", "y"]
+
+        result = adata.an.select(obs=cs.matches("^qc_") & cs.numeric(), var=~cs.matches(r"^vst\."))
+        pd.testing.assert_frame_equal(result.obs, adata.obs[["qc_count"]])
+        pd.testing.assert_frame_equal(result.var, adata.var[["name"]])
+        result = adata.an.select(obs=cs.boolean() | cs.categorical())
+        pd.testing.assert_frame_equal(result.obs, adata.obs[["qc_pass", "donor"]])
+
+    def test_empty_and_sparse_feature_selectors(self):
+        adata = ad.AnnData(csr_matrix(np.eye(3, dtype=np.float32)))
+        adata.var_names = ["MT-A", "B", "MT-C"]
+        adata.obs["batch"] = [1, 2, 3]
+        cs = an.selectors
+        result = adata.an.select(obs=cs.matches("^missing"), x=cs.matches("^MT-") & cs.by_dtype(nw.Float32))
+        assert result.obs.shape == (3, 0)
+        assert result.obs_names.equals(adata.obs_names)
+        assert result.var_names.tolist() == ["MT-A", "MT-C"]
+        np.testing.assert_array_equal(result.X.toarray(), adata.X[:, [0, 2]].toarray())
+        assert adata.an.select(x=cs.matches("^missing")).shape == (3, 0)
+
     def test_select_with_single_predicate(self, lbm_dataset: ad.AnnData):
         """Test selecting observations with a single predicate."""
         adata = lbm_dataset.an.select(obs=an.col(["Cell_label", "is_primary_data"]))
@@ -198,7 +229,8 @@ class TestGroupByAnnData:
     @pytest.mark.parametrize("expr", [an.col("k").mean(), an.col("k").drop_nulls(), nw.lit(1)])
     def test_reject_incomplete_group_keys(self, axis, expr):
         adata = ad.AnnData(np.eye(3))
-        getattr(adata, axis)["k"] = [3.0, np.nan, 1.0]
+        annotations = adata.obs if axis == "obs" else adata.var
+        annotations["k"] = [3.0, np.nan, 1.0]
         with pytest.raises(ValueError, match="one value per axis entry"):
             next(adata.an.group_by(**{axis: expr}))
 
