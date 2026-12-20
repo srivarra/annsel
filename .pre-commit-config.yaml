@@ -53,6 +53,14 @@ repos:
 
   - repo: local
     hooks:
+      - id: ty
+        name: Type-check annsel and accessor inference
+        language: system
+        entry: >-
+          uv run --locked --isolated --python 3.13 --group dev --all-extras
+          ty check --error-on-warning src/annsel tests/typing
+        pass_filenames: false
+        files: ^(src/annsel/|tests/typing/|pyproject\.toml$|uv\.lock$|\.pre-commit-config\.yaml$)
       - id: forbid-to-commit
         name: Don't commit rej files
         entry: |

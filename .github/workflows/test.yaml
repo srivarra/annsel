@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       envs: ${{ steps.get-envs.outputs.envs }}
+      docs-only: ${{ steps.changes.outputs.docs-only }}
       downstream: ${{ steps.changes.outputs.downstream }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -33,19 +34,35 @@ jobs:
           filter: blob:none
           fetch-depth: 0
           persist-credentials: false
-      - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
-      - name: Check for downstream-relevant changes
+      - name: Select tests for the pull request
         id: changes
         if: github.event_name == 'pull_request'
+        shell: bash
         run: |
-          # Compare the PR merge commit to its base parent.
-          files=$(git diff --name-only HEAD^1 HEAD -- src/ pyproject.toml uv.lock .github/workflows/{test,downstream}.yaml)
-          if [[ -n "$files" ]]; then
-            echo "downstream=true" >> "$GITHUB_OUTPUT"
-          fi
+          # Compare the merge commit to its base, counting both sides of renames.
+          git diff --name-only --no-renames -z HEAD^1 HEAD | {
+            docs=false
+            other=false
+            downstream=false
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                docs/*|README.md|CHANGELOG.md|.readthedocs.yaml) docs=true; continue ;;
+                src/*|pyproject.toml|uv.lock|.github/workflows/test.yaml|.github/workflows/downstream.yaml)
+                  downstream=true ;;
+              esac
+              other=true
+            done
+            if [[ "$docs" == true && "$other" == false ]]; then
+              echo "docs-only=true"
+            fi
+            echo "downstream=$downstream"
+          } >> "$GITHUB_OUTPUT"
+      - name: Install uv
+        if: steps.changes.outputs.docs-only != 'true'
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
       - name: Get test environments
         id: get-envs
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           ENVS_JSON=$(uvx hatch env show --json | jq -c 'to_entries
             | map(
@@ -61,6 +78,7 @@ jobs:
   # Run tests through hatch. Spawns a separate runner for each environment defined in the hatch matrix obtained above.
   test:
     needs: get-environments
+    if: needs.get-environments.outputs.docs-only != 'true'
     permissions:
        contents: read  # for actions/checkout
        id-token: write  # for codecov OIDC
@@ -123,5 +141,5 @@ jobs:
     steps:
         - uses: re-actors/alls-green@05ac9388f0aebcb5727afa17fcccfecd6f8ec5fe # v1.2.2
           with:
-            allowed-skips: downstream
+            allowed-skips: ${{ needs.get-environments.outputs.docs-only == 'true' && 'downstream,test' || 'downstream' }}
             jobs: ${{ toJSON(needs) }}

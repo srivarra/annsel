@@ -111,7 +111,7 @@ def leukemic_bone_marrow_dataset(
     _adata_path: UPath = CXRDatasetsRegistry.LEUKEMIC_BONE_MARROW_DONORS.fetch()
 
     adata = ad.io.read_h5ad(
-        _adata_path,
+        str(_adata_path),
         backed=backed,
     )
     adata.strings_to_categoricals()
