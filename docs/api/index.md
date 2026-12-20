@@ -76,6 +76,7 @@ See {doc}`types` for how each method uses them.
 :maxdepth: 2
 
 tools
+mudata
 core
 groups
 extensions
