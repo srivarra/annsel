@@ -20,8 +20,10 @@ def _select_var(adata: ad.AnnData, *predicates: Predicates) -> pd.Index:
     return _select_df(adata.var, *predicates).columns
 
 
-def _select_x(adata: ad.AnnData, *predicates: Predicates, layer: str | None = None) -> pd.Index:
-    return _select_df(adata.to_df(layer=layer), *predicates).columns
+def _select_x(features: pd.Index, matrix, columns: Predicates) -> pd.Index:
+    # A matrix has one dtype for all features. Resolve selectors without densifying X.
+    schema = pd.DataFrame(columns=features, dtype=matrix.dtype if matrix is not None else None)
+    return _select_df(schema, columns).columns
 
 
 def _select(
@@ -41,7 +43,7 @@ def _select(
         var_columns.append(_select_var(adata, var))
 
     if x is not None:
-        var_names.append(_select_x(adata, x, layer=None))
+        var_names.append(_select_x(adata.var_names, adata.X, x))
 
     final_obs_cols = _get_final_indices(adata.obs.columns, *obs_columns) if obs_columns else adata.obs.columns
     final_var_cols = _get_final_indices(adata.var.columns, *var_columns) if var_columns else adata.var.columns

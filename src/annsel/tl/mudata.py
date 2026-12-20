@@ -12,7 +12,7 @@ from annsel.tl._accessor import BaseAccessor
 from annsel.tl._filter import _aligned_frame, _filter_df
 from annsel.tl._group_by import Group, _positions
 from annsel.tl._operations import Filter, Select
-from annsel.tl._select import _select_df
+from annsel.tl._select import _select_df, _select_x
 
 type Direction = Literal["ancestors", "descendants", "both"]
 
@@ -23,19 +23,20 @@ def _matches(frame: pd.DataFrame, condition: Predicates) -> np.ndarray:
     return mask
 
 
-def _mask(data, spec: Filter, axis: str) -> np.ndarray | None:
-    frame = getattr(data, axis)
-    condition = getattr(spec, axis)
-    names = getattr(spec, f"{axis}_names")
-    matrices = getattr(spec, f"{axis}m")
+def _mask(data, spec: Filter, axis: Literal["obs", "var"]) -> np.ndarray | None:
+    if axis == "obs":
+        frame, condition, names, matrices = data.obs, spec.obs, spec.obs_names, spec.obsm
+    else:
+        frame, condition, names, matrices = data.var, spec.var, spec.var_names, spec.varm
     if condition is None and names is None and not matrices and (axis != "obs" or spec.x is None):
         return None
     mask = np.ones(len(frame), dtype=bool) if condition is None else _matches(frame, condition)
     if names is not None:
         mask &= _matches(frame.index.to_frame(name=f"{axis}_names"), names)
     if matrices:
+        aligned = data.obsm if axis == "obs" else data.varm
         for key, predicate in matrices.items():
-            mask &= _matches(_aligned_frame(getattr(data, f"{axis}m")[key]), predicate)
+            mask &= _matches(_aligned_frame(aligned[key]), predicate)
     if axis == "obs" and spec.x is not None:
         mask &= _matches(data.to_df(layer=spec.layer), spec.x)
     return mask
@@ -161,9 +162,9 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
             if not isinstance(operation, Select):
                 raise TypeError("mod values must be an.select(...) operations")
             if operation.x is not None:
-                features = data.mod[name].var_names
-                selected = _select_df(pd.DataFrame(columns=features), operation.x).columns
-                _restrict(cols, data.varmap[name], features.isin(selected), shared=data.axis != 0)
+                modality = data.mod[name]
+                selected = _select_x(modality.var_names, modality.X, operation.x)
+                _restrict(cols, data.varmap[name], modality.var_names.isin(selected), shared=data.axis != 0)
 
         result = data[rows, cols].copy()
         for name in data.mod.keys() - names:
@@ -176,11 +177,14 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
         return result
 
 
-def _select_annotations(data, obs, var) -> None:
-    for axis, columns in (("obs", obs), ("var", var)):
-        if columns is None:
-            continue
-        frame = getattr(data, axis)
-        selected = _select_df(frame, columns)
-        # Narwhals drops the row index when no columns match.
-        setattr(data, axis, selected if len(selected.columns) else frame.iloc[:, :0])
+def _select_annotations(data, obs: Predicates | None, var: Predicates | None) -> None:
+    if obs is not None:
+        data.obs = _select_columns(data.obs, obs)
+    if var is not None:
+        data.var = _select_columns(data.var, var)
+
+
+def _select_columns(frame: pd.DataFrame, columns: Predicates) -> pd.DataFrame:
+    selected = _select_df(frame, columns)
+    # Narwhals drops the row index when no columns match.
+    return selected if len(selected.columns) else frame.iloc[:, :0]

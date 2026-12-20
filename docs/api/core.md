@@ -33,6 +33,44 @@ See {ref}`tutorial-filter` for examples using the sample dataset.
    var_names
 ```
 
+## Selectors
+
+`an.selectors` exposes [Narwhals selectors](https://narwhals-dev.github.io/narwhals/api-reference/selectors/).
+Use `an.col` when you know the column names. Use a selector when the names depend on the dataset.
+
+```python
+from annsel import selectors as cs
+
+adata.an.select(obs=cs.categorical(), var=cs.matches(r"^vst\."))
+```
+
+| Selector | Columns to keep |
+| --- | --- |
+| `cs.all()` | All columns |
+| `cs.matches("^qc_")` | Names starting with `qc_` |
+| `cs.numeric()` | Numeric columns |
+| `cs.boolean()` | Boolean columns |
+| `cs.categorical()` | Categorical columns |
+| `cs.string()` | String columns |
+| `cs.datetime()` | Datetime columns |
+| `cs.by_dtype(nw.Float32)` | 32-bit floats, with `import narwhals as nw` |
+
+Combine selectors with `&` for intersection, `|` for union, or `~` for complement.
+
+```python
+adata.an.select(
+    obs=cs.numeric() & cs.matches("^qc_"),
+    var=~cs.matches("_id$"),
+    x=cs.matches("^MT-"),
+)
+```
+
+`matches` checks column names, not values. For `x`, it checks `var_names`.
+To filter cells by a value instead, use `adata.an.filter(obs=an.col("cell_type") == "B cell")`.
+
+A selector that matches no `obs` or `var` columns keeps the axis and removes its annotations.
+An `x` selector that matches no features returns zero variables.
+
 ## Predicate types
 
 `Predicate` is the type alias for a single input: a Narwhals expression, a column name, or a Narwhals series.

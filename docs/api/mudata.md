@@ -37,6 +37,16 @@ subset = mdata.an.select(mod={
 })
 ```
 
+[Selectors](core.md#selectors) apply to the table where you pass them. This keeps numeric
+global observation columns and RNA variable annotations whose names start with `vst.`:
+
+```python
+subset = mdata.an.select(
+    obs=an.selectors.numeric(),
+    mod={"rna": an.select(var=an.selectors.matches(r"^vst\.")), "protein": an.select()},
+)
+```
+
 ## Group and pipe
 
 `group_by` groups global annotation columns. Pass both `obs` and `var` to iterate over their combinations. Each {doc}`group <groups>` exposes its subset as `group.data` or `group.mdata`. Pass `copy=True` for independent subsets. Without grouping columns, the method returns the original object or its copy.

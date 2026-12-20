@@ -95,7 +95,7 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
         x: Predicates | None = None,
         copy: bool = False,
     ) -> ad.AnnData:
-        """Select annotation columns and features by name.
+        """Select annotation columns and features by name, pattern, or dtype.
 
         Parameters
         ----------
@@ -121,9 +121,10 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
 
         Notes
         -----
-        Assigning the selected annotation tables can materialize the AnnData
-        view even when ``copy=False``. Selecting with ``x`` also calls
-        :meth:`anndata.AnnData.to_df`, which densifies sparse matrices.
+        Use ``an.selectors`` to select columns by name pattern or dtype.
+        For ``x``, selectors use the variable names and the matrix dtype without
+        densifying sparse matrices. Assigning annotation tables can materialize
+        the AnnData view even when ``copy=False``.
 
         Examples
         --------

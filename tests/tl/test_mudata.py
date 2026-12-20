@@ -1,5 +1,4 @@
 import anndata as ad
-import narwhals.selectors as ncs
 import numpy as np
 import pandas as pd
 import pytest
@@ -33,7 +32,7 @@ def multi():
 
 @pytest.mark.parametrize("axis", ["obs", "var"])
 @pytest.mark.parametrize("local", [False, True])
-@pytest.mark.parametrize("columns", [[], ncs.matches("^missing")])
+@pytest.mark.parametrize("columns", [[], an.selectors.matches("^missing")])
 def test_select_no_annotation_columns(multi, axis, local, columns):
     options = {axis: columns}
     if local:
@@ -42,9 +41,11 @@ def test_select_no_annotation_columns(multi, axis, local, columns):
     else:
         before = multi
         after = multi.an.select(**options)
-    pd.testing.assert_frame_equal(getattr(after, axis), getattr(before, axis).iloc[:, :0])
+    original = before.obs if axis == "obs" else before.var
+    selected = after.obs if axis == "obs" else after.var
+    pd.testing.assert_frame_equal(selected, original.iloc[:, :0])
     assert after.shape == before.shape
-    assert len(getattr(before, axis).columns) > 0
+    assert len(original.columns) > 0
 
 
 @pytest.mark.parametrize("axis", ["obs", "var"])
@@ -53,7 +54,8 @@ def test_select_no_annotation_columns(multi, axis, local, columns):
 def test_sparse_aligned_filter(multi, axis, local, matrix):
     target = multi.mod["rna"] if local else multi
     key = f"{axis}m"
-    getattr(target, key)["scores"] = matrix(np.eye(target.n_obs if axis == "obs" else target.n_vars))
+    aligned = target.obsm if axis == "obs" else target.varm
+    aligned["scores"] = matrix(np.eye(target.n_obs if axis == "obs" else target.n_vars))
     options = {key: {"scores": an.col([1]) > 0}}
     result = multi.an.filter(mod={"rna": an.filter(**options)}) if local else multi.an.filter(**options)
     if axis == "obs":
@@ -64,7 +66,8 @@ def test_sparse_aligned_filter(multi, axis, local, matrix):
 
 @pytest.mark.parametrize("axis", ["obs", "var"])
 def test_reject_reduced_group_keys(multi, axis):
-    getattr(multi, axis)["k"] = [3, 1, 4]
+    annotations = multi.obs if axis == "obs" else multi.var
+    annotations["k"] = [3, 1, 4]
     with pytest.raises(ValueError, match="one value per axis entry"):
         next(multi.an.group_by(**{axis: an.col("k").mean()}))
 
@@ -109,6 +112,18 @@ def test_shared_variables_and_stacked_observations():
     assert result.obs_names.tolist() == ["b", "c"]
     assert result.var_names.tolist() == ["x"]
     assert result.mod["right"].var_names.tolist() == ["x"]
+
+
+def test_global_and_modality_selectors(multi):
+    cs = an.selectors
+    result = multi.an.select(
+        obs=cs.numeric(),
+        mod={"rna": an.select(obs=cs.boolean(), x=cs.numeric() & cs.matches("2$")), "protein": an.select()},
+    )
+    assert result.obs.columns.tolist() == ["extra"]
+    assert result.mod["rna"].obs.columns.tolist() == ["qc"]
+    assert result.var_names.tolist() == ["g2", "p"]
+    assert result.varp["feature_mapping"][0, 1] == 1
 
 
 def test_select_modalities_and_columns(multi):
@@ -178,9 +193,10 @@ def test_mulink_hierarchy(direction):
     data = mulink.simulate.hierarchical_mudata(n_mod=3, varp_key="edges")
     seed = "mod1-0"
     expected = {seed}
-    for query in ("ancestors", "descendants"):
-        if direction in (query, "both"):
-            expected.update(getattr(data.link.query, query)(seed, key="edges").var_names)
+    if direction in ("ancestors", "both"):
+        expected.update(data.link.query.ancestors(seed, key="edges").var_names)
+    if direction in ("descendants", "both"):
+        expected.update(data.link.query.descendants(seed, key="edges").var_names)
     result = data.an.filter(
         mod={"mod1": an.filter(var_names=an.var_names == seed)}, propagate=direction, link_key="edges"
     )
