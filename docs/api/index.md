@@ -46,12 +46,13 @@ See {doc}`core` for operators and examples.
 .. autosummary::
    :nosignatures:
 
+   Group
    GroupByAnndata
 ```
 
 ## Extensions
 
-See {doc}`extensions` to register your own AnnData accessor.
+Use {func}`anndata.register_anndata_namespace` to {doc}`add your own namespace <extensions>`.
 
 ## Datasets
 
@@ -75,6 +76,7 @@ See {doc}`types` for how each method uses them.
 :maxdepth: 2
 
 tools
+mudata
 core
 groups
 extensions

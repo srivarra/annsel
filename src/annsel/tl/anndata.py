@@ -1,24 +1,22 @@
-from collections.abc import Callable, Generator, Mapping
-from typing import Any, TypeVar
+from collections.abc import Mapping
 
 import anndata as ad
 
-from annsel.core.extensions import register_anndata_accessor
 from annsel.core.typing import Predicates
+from annsel.tl._accessor import BaseAccessor
 from annsel.tl._filter import _filter
-from annsel.tl._group_by import GroupByAnndata, _group_by
+from annsel.tl._group_by import GroupByAnndata
 from annsel.tl._select import _select
 
-# Define type aliases
-T = TypeVar("T")
 
+@ad.register_anndata_namespace("an")
+class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
+    """Methods available on ``adata.an`` after importing Annsel."""
 
-@register_anndata_accessor("an")
-class AnnselAccessor:
-    """An extension for AnnData."""
+    _group_type = GroupByAnndata
 
     def __init__(self, adata: ad.AnnData):
-        self._obj: ad.AnnData = adata
+        super().__init__(adata)
 
     def filter(
         self,
@@ -143,97 +141,3 @@ class AnnselAccessor:
         """
         _adata = _select(self._obj, obs, var, x)
         return _adata if not copy else _adata.copy()
-
-    def group_by(
-        self,
-        obs: Predicates | None = None,
-        var: Predicates | None = None,
-        copy: bool = False,
-    ) -> ad.AnnData | Generator[GroupByAnndata, None, None]:
-        """Iterate over subsets grouped by observation or variable annotations.
-
-        Parameters
-        ----------
-        obs
-            Columns in ``obs`` that define observation groups.
-        var
-            Columns in ``var`` that define variable groups.
-        copy
-            Copy each subset instead of returning a view.
-
-        Returns
-        -------
-        An iterator of groups. Each group's ``adata`` holds a subset of the
-        same type as the input. Without grouping columns, return the original
-        object or its copy directly.
-
-        See Also
-        --------
-        annsel.GroupByAnndata : Access a subset and its grouping keys.
-        annsel.AnnselAccessor.filter : Apply conditions within a group.
-
-        Notes
-        -----
-        On first iteration, Annsel prepares the indices for all groups on each
-        axis. It then yields one subset at a time. Grouping both axes yields
-        every combination of observation and variable groups.
-
-        Examples
-        --------
-        >>> import annsel as an
-        >>> adata = an.datasets.leukemic_bone_marrow_dataset()
-        >>> groups = adata.an.group_by(obs=an.col("donor_id"), var=an.col("feature_type"))
-        >>> group = next(groups)
-        >>> group.adata.is_view
-        True
-
-        See :ref:`tutorial-group-by` for iteration and group metadata.
-        """
-        # Handle the case where no grouping is requested
-        if obs is None and var is None:
-            return self._obj if not copy else self._obj.copy()
-
-        # Otherwise, call the internal generator function
-        gb_adata = _group_by(self._obj, obs, var, copy=copy)
-        return gb_adata
-
-    def pipe(self, func: Callable[..., T] | tuple[Callable[..., T], str], *args: Any, **kwargs: Any) -> Any:
-        """Pass the current object to a callable and return its result.
-
-        Parameters
-        ----------
-        func
-            A callable accepting the object as its first argument, or a
-            ``(callable, keyword)`` tuple to pass the object by keyword.
-        *args
-            Additional positional arguments for the callable.
-        **kwargs
-            Additional keyword arguments for the callable.
-
-        Returns
-        -------
-        Whatever the callable returns. Continue chaining with ``.an`` only
-        if the result is an AnnData object.
-
-        Raises
-        ------
-        ValueError
-            If the data keyword in ``func`` also appears in ``kwargs``.
-
-        Examples
-        --------
-        >>> import annsel as an
-        >>> adata = an.datasets.leukemic_bone_marrow_dataset()
-        >>> adata.an.filter(var=an.col("vst.mean") >= 3).an.pipe(len)
-        31586
-
-        See :ref:`tutorial-pipe` for keyword arguments and Scanpy examples.
-        """
-        if isinstance(func, tuple):
-            func, target = func
-            if target in kwargs:
-                raise ValueError(f"{target} is both the pipe target and a keyword argument")
-            kwargs[target] = self._obj
-        else:
-            args = (self._obj, *args)
-        return func(*args, **kwargs)
