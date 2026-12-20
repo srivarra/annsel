@@ -1,4 +1,5 @@
 import anndata as ad
+import narwhals.selectors as ncs
 import numpy as np
 import pandas as pd
 import pytest
@@ -28,6 +29,22 @@ def multi():
     data.var["kind"] = ["gene", "gene", "protein"]
     data.varp["feature_mapping"] = csr_matrix(([1, 1], ([0, 1], [2, 2])), shape=(3, 3))
     return data
+
+
+@pytest.mark.parametrize("axis", ["obs", "var"])
+@pytest.mark.parametrize("local", [False, True])
+@pytest.mark.parametrize("columns", [[], ncs.matches("^missing")])
+def test_select_no_annotation_columns(multi, axis, local, columns):
+    options = {axis: columns}
+    if local:
+        before = multi.mod["rna"]
+        after = multi.an.select(mod={"rna": an.select(**options)}).mod["rna"]
+    else:
+        before = multi
+        after = multi.an.select(**options)
+    pd.testing.assert_frame_equal(getattr(after, axis), getattr(before, axis).iloc[:, :0])
+    assert after.shape == before.shape
+    assert len(getattr(before, axis).columns) > 0
 
 
 @pytest.mark.parametrize("axis", ["obs", "var"])

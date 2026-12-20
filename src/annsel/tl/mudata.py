@@ -177,7 +177,10 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
 
 
 def _select_annotations(data, obs, var) -> None:
-    if obs is not None:
-        data.obs = _select_df(data.obs, obs)
-    if var is not None:
-        data.var = _select_df(data.var, var)
+    for axis, columns in (("obs", obs), ("var", var)):
+        if columns is None:
+            continue
+        frame = getattr(data, axis)
+        selected = _select_df(frame, columns)
+        # Narwhals drops the row index when no columns match.
+        setattr(data, axis, selected if len(selected.columns) else frame.iloc[:, :0])
