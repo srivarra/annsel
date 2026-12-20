@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### <!-- 4 --> 🧪 Dependencies
+- Bump the actions-deps group with 12 updates by [@dependabot[bot]](https://github.com/dependabot[bot]) in [#92](https://github.com/srivarra/annsel/pull/92)
+
+## New Contributors
+* @dependabot[bot] made their first contribution in [#92](https://github.com/srivarra/annsel/pull/92)
 ## [0.1.2] - 2026-01-06
 
 ### <!-- 3 --> 📝 Documentation
@@ -100,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## New Contributors
 * @ made their first contribution in [#5](https://github.com/srivarra/annsel/pull/5)
 * @srivarra made their first contribution
+[unreleased]: https://github.com/srivarra/annsel/compare/v0.1.3..HEAD
 [0.1.2]: https://github.com/srivarra/annsel/compare/v0.1.1..v0.1.2
 [0.1.0]: https://github.com/srivarra/annsel/compare/v0.0.10..v0.1.0
 [0.0.10]: https://github.com/srivarra/annsel/compare/v0.0.9..v0.0.10
