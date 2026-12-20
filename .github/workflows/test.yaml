@@ -5,8 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  schedule:
-    - cron: "0 5 1,15 * *"
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -55,7 +56,7 @@ jobs:
                     python: .value.python
                   }
               )')
-          echo "envs=${ENVS_JSON}" | tee $GITHUB_OUTPUT
+          echo "envs=${ENVS_JSON}" | tee "$GITHUB_OUTPUT"
 
   # Run tests through hatch. Spawns a separate runner for each environment defined in the hatch matrix obtained above.
   test:
@@ -106,7 +107,7 @@ jobs:
 
   downstream:
     needs: get-environments
-    if: needs.get-environments.outputs.downstream == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.get-environments.outputs.downstream == 'true'
     uses: ./.github/workflows/downstream.yaml
 
   # Check that all tests defined above pass. This makes it easy to set a single "required" test in branch
