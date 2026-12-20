@@ -32,3 +32,22 @@ See {ref}`tutorial-filter` for examples using the sample dataset.
    obs_names
    var_names
 ```
+
+## Predicate types
+
+`Predicate` is the type alias for a single input: a Narwhals expression, a column name, or a Narwhals series.
+`Predicates` accepts a single input or an iterable of inputs. The method determines which inputs to use.
+
+- {meth}`~annsel.AnnselAccessor.filter` expects boolean conditions, such as `an.col("age") >= 18`.
+- {meth}`~annsel.AnnselAccessor.select` expects column selections, such as `an.col(["age", "donor"])`.
+- {meth}`~annsel.AnnselAccessor.group_by` expects grouping keys, such as `an.col("donor")`.
+
+```{eval-rst}
+.. currentmodule:: annsel.core.typing
+
+.. autosummary::
+   :toctree: ../generated
+
+   Predicate
+   Predicates
+```
