@@ -126,7 +126,7 @@ jobs:
   downstream:
     needs: get-environments
     if: github.event_name == 'workflow_dispatch' || needs.get-environments.outputs.downstream == 'true'
-    uses: ./.github/workflows/downstream.yaml
+    uses: $/.github/workflows/downstream.yaml
 
   # Check that all tests defined above pass. This makes it easy to set a single "required" test in branch
   # protection instead of having to update it frequently. See https://github.com/re-actors/alls-green#why.
