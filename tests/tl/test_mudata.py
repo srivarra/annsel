@@ -3,7 +3,7 @@ import narwhals.selectors as ncs
 import numpy as np
 import pandas as pd
 import pytest
-from scipy.sparse import csr_matrix
+from scipy.sparse import csc_matrix, csr_matrix
 
 import annsel as an
 
@@ -45,6 +45,21 @@ def test_select_no_annotation_columns(multi, axis, local, columns):
     pd.testing.assert_frame_equal(getattr(after, axis), getattr(before, axis).iloc[:, :0])
     assert after.shape == before.shape
     assert len(getattr(before, axis).columns) > 0
+
+
+@pytest.mark.parametrize("axis", ["obs", "var"])
+@pytest.mark.parametrize("local", [False, True])
+@pytest.mark.parametrize("matrix", [csr_matrix, csc_matrix])
+def test_sparse_aligned_filter(multi, axis, local, matrix):
+    target = multi.mod["rna"] if local else multi
+    key = f"{axis}m"
+    getattr(target, key)["scores"] = matrix(np.eye(target.n_obs if axis == "obs" else target.n_vars))
+    options = {key: {"scores": an.col([1]) > 0}}
+    result = multi.an.filter(mod={"rna": an.filter(**options)}) if local else multi.an.filter(**options)
+    if axis == "obs":
+        assert result.obs_names.tolist() == ["b"]
+    else:
+        assert result.var_names.tolist() == (["g2", "p"] if local else ["g2"])
 
 
 @pytest.mark.parametrize("axis", ["obs", "var"])

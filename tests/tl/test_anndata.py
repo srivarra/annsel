@@ -3,12 +3,23 @@ import anndata.tests.helpers as ath
 import narwhals as nw
 import numpy as np
 import pytest
+from scipy.sparse import csc_matrix, csr_matrix
 
 import annsel as an
 
 
 @pytest.mark.filter
 class TestFilterAnnData:
+    @pytest.mark.parametrize("matrix", [csr_matrix, csc_matrix])
+    @pytest.mark.parametrize("axis", ["obs", "var"])
+    def test_sparse_aligned_matrix(self, matrix, axis):
+        adata = ad.AnnData(np.arange(9).reshape(3, 3))
+        key = f"{axis}m"
+        getattr(adata, key)["scores"] = matrix([[1, 0], [0, 2], [3, 1]])
+        subset = adata.an.filter(**{key: {"scores": an.col([1]) > 0}})
+        expected = adata[1:, :] if axis == "obs" else adata[:, 1:]
+        ath.assert_adata_equal(subset, expected)
+
     def test_filter_var_names(self, lbm_dataset: ad.AnnData):
         """Test filtering by variable names."""
         adata = lbm_dataset.an.filter(var_names=an.var_names.str.starts_with("ENSG0000018"))

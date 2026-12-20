@@ -4,6 +4,7 @@ import anndata as ad
 import narwhals as nw
 import pandas as pd
 from narwhals.typing import Frame
+from scipy.sparse import issparse
 
 from annsel.core.typing import Predicates
 from annsel.core.utils import _construct_adata_from_indices, _get_final_indices
@@ -34,12 +35,10 @@ def _filter_var_names(adata: ad.AnnData, *predicates: Predicates) -> pd.Index:
     return _filter_df(adata.var_names.to_frame(name="var_names"), *predicates).index
 
 
-def _filter_obsm(adata: ad.AnnData, key: str, *predicates: Predicates) -> pd.Index:
-    return _filter_df(pd.DataFrame(adata.obsm[key], index=adata.obs_names), *predicates).index
-
-
-def _filter_varm(adata: ad.AnnData, key: str, *predicates: Predicates) -> pd.Index:
-    return _filter_df(pd.DataFrame(adata.varm[key], index=adata.var_names), *predicates).index
+def _aligned_frame(matrix, index: pd.Index | None = None) -> pd.DataFrame:
+    if issparse(matrix):
+        return pd.DataFrame.sparse.from_spmatrix(matrix, index=index)
+    return pd.DataFrame(matrix, index=index)
 
 
 def _filter(
@@ -73,11 +72,11 @@ def _filter(
 
     if obsm is not None:
         for key, predicates in obsm.items():
-            obs_names_idx.append(_filter_obsm(adata, key, predicates))
+            obs_names_idx.append(_filter_df(_aligned_frame(adata.obsm[key], adata.obs_names), predicates).index)
 
     if varm is not None:
         for key, predicates in varm.items():
-            var_names_idx.append(_filter_varm(adata, key, predicates))
+            var_names_idx.append(_filter_df(_aligned_frame(adata.varm[key], adata.var_names), predicates).index)
 
     final_obs_idx = adata.obs_names if not obs_names_idx else _get_final_indices(adata.obs_names, *obs_names_idx)
     final_var_idx = adata.var_names if not var_names_idx else _get_final_indices(adata.var_names, *var_names_idx)

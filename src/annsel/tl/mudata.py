@@ -9,7 +9,7 @@ from scipy.sparse import csr_matrix
 
 from annsel.core.typing import Predicates
 from annsel.tl._accessor import BaseAccessor
-from annsel.tl._filter import _filter_df
+from annsel.tl._filter import _aligned_frame, _filter_df
 from annsel.tl._group_by import Group, _positions
 from annsel.tl._operations import Filter, Select
 from annsel.tl._select import _select_df
@@ -35,7 +35,7 @@ def _mask(data, spec: Filter, axis: str) -> np.ndarray | None:
         mask &= _matches(frame.index.to_frame(name=f"{axis}_names"), names)
     if matrices:
         for key, predicate in matrices.items():
-            mask &= _matches(pd.DataFrame(getattr(data, f"{axis}m")[key]), predicate)
+            mask &= _matches(_aligned_frame(getattr(data, f"{axis}m")[key]), predicate)
     if axis == "obs" and spec.x is not None:
         mask &= _matches(data.to_df(layer=spec.layer), spec.x)
     return mask
