@@ -1,6 +1,5 @@
-from collections.abc import Generator, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
-from itertools import product
 from typing import Any
 
 import anndata as ad
@@ -93,11 +92,3 @@ def _groups(
     names = selected.columns
     for values, group in selected.group_by(names, drop_null_keys=False):
         yield dict(zip(names, values, strict=True)), group.to_native().index.to_numpy()
-
-
-def _group_by(
-    adata: ad.AnnData, obs: Predicates | None, var: Predicates | None, copy: bool = False
-) -> Generator[GroupByAnndata, None, None]:
-    for (obs_keys, rows), (var_keys, cols) in product(_groups(adata.obs, obs), _groups(adata.var, var)):
-        subset = adata[rows, cols]
-        yield GroupByAnndata(subset.copy() if copy else subset, obs_keys.copy(), var_keys.copy())

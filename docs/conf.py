@@ -56,7 +56,6 @@ xref_overrides = {
 }
 
 nitpick_ignore = [
-    ("py:class", "T"),  # Group[T].data is a type parameter, not a Python class.
     ("py:data", "typing.Union"),
-    ("py:class", "annsel.tl.anndata.T"),  # the `TypeVar` of `AnnselAccessor.pipe`
+    ("py:class", "T"),  # Group[T].data is a type parameter, not a Python class.
 ]
