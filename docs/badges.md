@@ -22,12 +22,12 @@
 [badge-prek]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/j178/prek/master/docs/assets/badge-v0.json
 [scverse-discourse]: https://discourse.scverse.org/
 [issue-tracker]: https://github.com/srivarra/annsel/issues
-[changelog]: https://annsel.readthedocs.io/latest/changelog.html
+[changelog]: https://annsel.readthedocs.io/page/changelog.html
 [link-docs]: https://annsel.readthedocs.io
-[link-api]: https://annsel.readthedocs.io/en/latest/api.html
+[link-api]: https://annsel.readthedocs.io/page/api/index.html
 [link-pypi]: https://pypi.org/project/annsel
 [link-codecov]: https://codecov.io/gh/srivarra/annsel
-[link-test]: https://github.com/srivarra/annsel/actions/workflows/test.yml
+[link-test]: https://github.com/srivarra/annsel/actions/workflows/test.yaml
 [link-build]: https://github.com/srivarra/annsel/actions/workflows/build.yaml
 [link-ruff]: https://github.com/astral-sh/ruff
 [link-uv]: https://github.com/astral-sh/uv

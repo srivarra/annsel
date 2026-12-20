@@ -40,37 +40,13 @@ There's also a brief tutorial on how to use all the features of `annsel`: [All o
 
 ## Installation
 
-You need to have Python 3.12 or newer installed on your system. If you don't have
-Python installed, we recommend installing [uv][link-uv].
-There are several ways to install `annsel`:
+annsel needs Python 3.12 or newer. Install it from [PyPI][link-pypi]:
 
-1. Install the most recent release:
+```bash
+uv add annsel  # or: pip install annsel
+```
 
-    With `uv`:
-
-    ```zsh
-    uv add annsel
-    ```
-
-    With `pip`:
-
-    ```zsh
-    pip install annsel
-    ```
-
-2. Install the latest development version:
-
-    With `uv`:
-
-    ```zsh
-    uv add git+https://github.com/srivarra/annsel
-    ```
-
-    With `pip`:
-
-    ```zsh
-    pip install git+https://github.com/srivarra/annsel.git@main
-    ```
+For the development version and more details, see the [installation][link-installation] section in the docs.
 
 ## Examples
 
@@ -189,13 +165,14 @@ If you found a bug, please use the [issue tracker][issue-tracker].
 
 [scverse-discourse]: https://discourse.scverse.org/
 [issue-tracker]: https://github.com/srivarra/annsel/issues
-[changelog]: https://annsel.readthedocs.io/en/latest/changelog.html
+[changelog]: https://annsel.readthedocs.io/page/changelog.html
 [link-docs]: https://annsel.readthedocs.io
-[link-api]: https://annsel.readthedocs.io/en/latest/api/index.html
-[link-tutorial]: https://annsel.readthedocs.io/en/latest/notebooks/all_of_annsel.html
+[link-installation]: https://annsel.readthedocs.io/page/installation.html
+[link-api]: https://annsel.readthedocs.io/page/api/index.html
+[link-tutorial]: https://annsel.readthedocs.io/page/notebooks/all_of_annsel.html
 [link-pypi]: https://pypi.org/project/annsel
 [link-codecov]: https://codecov.io/gh/srivarra/annsel
-[link-test]: https://github.com/srivarra/annsel/actions/workflows/test.yml
+[link-test]: https://github.com/srivarra/annsel/actions/workflows/test.yaml
 [link-build]: https://github.com/srivarra/annsel/actions/workflows/build.yaml
 [link-ruff]: https://github.com/astral-sh/ruff
 [link-uv]: https://github.com/astral-sh/uv

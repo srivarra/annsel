@@ -51,31 +51,15 @@ test = [
   "pytest-xdist>=3.6.1",
 ]
 doc = [
-  "docutils>=0.21.2",
   "ipykernel",
   "ipython",
-  "llvmlite>=0.44.0rc2",
-  "matplotlib>=3.10",
-  "myst-nb>=1.1.2",
-  "numba>=0.61.0rc2",
   "pandas",
-  "polars",
-  "pyarrow",
-  "scanpy>=1.11.0rc1",
-  "scanpydoc>=0.15.2",
-  # Until pybtex >0.23.0 releases: https://bitbucket.org/pybtex-devs/pybtex/issues/169/
-  "setuptools",
-  "sphinx>=8.1.3,<8.2",
+  # executes the tutorial notebook
+  "scanpy>=1.11",
+  "scverse-doc[full]>=0.5",
+  "scverse-misc[sphinx]>=0.1.8",
   "sphinx-autodoc-typehints",
-  "sphinx-autosummary-accessors>=2023.4",
-  "sphinx-book-theme>=1.1.3",
-  "sphinx-copybutton",
-  "sphinx-design>=0.6.1",
-  "sphinx-tabs",
-  "sphinx-toolbox",
-  "sphinxcontrib-bibtex>=2.6.3",
-  "sphinxcontrib-katex",
-  "sphinxext-opengraph",
+  "sphinxcontrib-bibtex>=1",
 ]
 nb = [ "jupyterlab>=4.3.4" ]
 
