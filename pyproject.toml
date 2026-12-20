@@ -158,10 +158,10 @@ ini_options.filterwarnings = [
 ]
 
 [tool.coverage]
-run.concurrency = [ "multiprocessing" ]
-run.omit = [ "**/test_*.py" ]
-run.parallel = true
 run.source = [ "annsel" ]
+run.omit = [ "**/test_*.py" ]
+run.concurrency = [ "multiprocessing" ]
+run.parallel = true
 report.exclude_also = [ "@(abc\\.)?abstractmethod", "raise NotImplementedError" ]
 
 [tool.cruft]

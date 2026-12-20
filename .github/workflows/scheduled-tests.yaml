@@ -17,4 +17,4 @@ jobs:
     permissions:
       contents: read
       id-token: write # Codecov OIDC in the reusable test job
-    uses: ./.github/workflows/test.yaml
+    uses: $/.github/workflows/test.yaml

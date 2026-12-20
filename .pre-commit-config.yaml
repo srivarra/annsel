@@ -10,11 +10,13 @@ repos:
     rev: v2.6.11
     hooks:
       - id: biome-format
-        exclude: ^\.cruft\.json$ # inconsistent indentation with cruft - file never to be modified manually.
+        # Keep Biome's pre-2.6 scope. MyST and workflow YAML have their own syntax.
+        exclude: ^\.cruft\.json$|\.(md|ya?ml)$
   - repo: https://github.com/tox-dev/pyproject-fmt
     rev: v2.31.4
     hooks:
       - id: pyproject-fmt
+        args: [--no-generate-python-version-classifiers]
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.7
     hooks:
@@ -41,9 +43,8 @@ repos:
         name: Clean Jupyter Notebooks
         args:
           - --remove-empty-cells
-          - --preserve-cell-metadata
+          - --preserve-cell-metadata-field
           - tags
-          - --
         files: ^docs/notebooks/.*\.ipynb$
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit

@@ -4,7 +4,7 @@ rules:
     config:
       policies:
         "*": hash-pin
-  # Only allow actions from these trusted owners; add new owners deliberately.
+  # Allow trusted action owners and the specific repositories used for hooks.
   forbidden-uses:
     config:
       allow:
@@ -18,6 +18,9 @@ rules:
         - orhun/*
         - j178/*
         - zizmorcore/*
+        - biomejs/pre-commit
+        - tox-dev/pyproject-fmt
+        - srstevenson/nb-clean
   # test.yaml only interpolates the trusted hatch matrix from pyproject, not external input.
   template-injection:
     ignore:
