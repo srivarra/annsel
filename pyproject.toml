@@ -30,6 +30,7 @@ dependencies = [
   "tqdm>=4",
   "universal-pathlib>=0.2",
 ]
+optional-dependencies.mudata = [ "mudata>=0.4.2" ]
 # https://docs.pypi.org/project_metadata/#project-urls
 urls.Documentation = "https://annsel.readthedocs.io/"
 urls.Homepage = "https://github.com/srivarra/annsel"
@@ -76,6 +77,7 @@ envs.hatch-test.matrix = [
   { deps = [ "stable" ], pandas = [ "pandas2", "pandas3" ], python = [ "3.12", "3.13", "3.14" ] },
   # Match SpatialData's minimum AnnData, which requires pandas <3.
   { deps = [ "min" ], python = [ "3.12" ] },
+  { deps = [ "multimodal" ], python = [ "3.13" ] },
   # Test the newest supported Python version also with pre-release deps
   { deps = [ "pre" ], python = [ "3.14" ] },
 ]
@@ -86,6 +88,9 @@ envs.hatch-test.overrides.matrix.deps.env-vars = [
 ]
 envs.hatch-test.overrides.matrix.deps.extra-dependencies = [
   { value = "anndata==0.12.7", if = [ "min" ] },
+]
+envs.hatch-test.overrides.matrix.deps.features = [
+  { value = "mudata", if = [ "multimodal" ] },
 ]
 # Pin the pandas major version per matrix cell so both lines are exercised (#77).
 envs.hatch-test.overrides.matrix.pandas.dependencies = [
