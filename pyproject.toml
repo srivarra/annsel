@@ -23,7 +23,6 @@ classifiers = [
 dynamic = [ "version" ]
 dependencies = [
   "anndata>=0.12.7",
-  "more-itertools>=10.7",
   "narwhals[pandas]>=2.14",
   "pooch>=1.8.2",
   # for debug logging (referenced from the issue template)
