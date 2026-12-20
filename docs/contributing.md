@@ -232,6 +232,7 @@ in the root of the repository.
 ### Continuous integration
 
 GitHub Actions runs the Hatch test matrix on pull requests to `main`, including when a draft becomes ready for review.
+Documentation-only pull requests skip the Python test matrix but still run the documentation build and relevant hooks.
 Changes to `src/`, dependencies, or the test workflows also run SpatialData's table query tests against the PR.
 To run both checks manually, select **Actions → Test → Run workflow** and choose the branch.
 

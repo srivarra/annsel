@@ -90,6 +90,7 @@ envs.hatch-test.overrides.matrix.deps.env-vars = [
 ]
 envs.hatch-test.overrides.matrix.deps.extra-dependencies = [
   { value = "anndata==0.12.7", if = [ "min" ] },
+  { value = "narwhals==2.14.0", if = [ "min" ] },
 ]
 envs.hatch-test.overrides.matrix.deps.features = [
   { value = "mulink", if = [ "multimodal" ] },
