@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 import mudata as md
 import numpy as np
@@ -8,7 +8,8 @@ from annsel.core.typing import Predicates
 from annsel.tl._accessor import BaseAccessor
 from annsel.tl._filter import _filter_df
 from annsel.tl._group_by import Group, _positions
-from annsel.tl._operations import Filter
+from annsel.tl._operations import Filter, Select
+from annsel.tl._select import _select_df
 
 
 def _matches(frame: pd.DataFrame, condition: Predicates) -> np.ndarray:
@@ -95,3 +96,49 @@ class MuDataAccessor(BaseAccessor[md.MuData, GroupByMuData]):
 
         result = data[slice(None) if rows is None else rows, slice(None) if cols is None else cols]
         return result.copy() if copy else result
+
+    def select(
+        self,
+        *,
+        obs: Predicates | None = None,
+        var: Predicates | None = None,
+        mod: Iterable[str] | Mapping[str, Select] | None = None,
+    ) -> md.MuData:
+        """Copy selected modalities, global columns, and modality-specific columns or features."""
+        data = self._obj
+        operations = mod if isinstance(mod, Mapping) else {}
+        names = set(data.mod) if mod is None else {mod} if isinstance(mod, str) else set(mod)
+        if not names:
+            raise ValueError("Select at least one modality")
+        unknown = names.difference(data.mod)
+        if unknown:
+            raise KeyError(f"Unknown modalities: {sorted(unknown)}")
+        rows = np.zeros(data.n_obs, dtype=bool)
+        cols = np.zeros(data.n_vars, dtype=bool)
+        for name in names:
+            rows |= data.obsmap[name] > 0
+            cols |= data.varmap[name] > 0
+        for name, operation in operations.items():
+            if not isinstance(operation, Select):
+                raise TypeError("mod values must be an.select(...) operations")
+            if operation.x is not None:
+                features = data.mod[name].var_names
+                selected = _select_df(pd.DataFrame(columns=features), operation.x).columns
+                _restrict(cols, data.varmap[name], features.isin(selected), shared=data.axis != 0)
+
+        result = data[rows, cols].copy()
+        for name in data.mod.keys() - names:
+            del result.mod[name]
+            for mapping in (result.obsmap, result.varmap, result.obsm, result.varm):
+                mapping.pop(name, None)
+        for name, operation in operations.items():
+            _select_annotations(result.mod[name], operation.obs, operation.var)
+        _select_annotations(result, obs, var)
+        return result
+
+
+def _select_annotations(data, obs, var) -> None:
+    if obs is not None:
+        data.obs = _select_df(data.obs, obs)
+    if var is not None:
+        data.var = _select_df(data.var, var)

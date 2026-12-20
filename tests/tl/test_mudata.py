@@ -72,6 +72,20 @@ def test_shared_variables_and_stacked_observations():
     assert result.mod["right"].var_names.tolist() == ["x"]
 
 
+def test_select_modalities_and_columns(multi):
+    result = multi.an.select(mod=["protein"], obs=an.col("donor"))
+    assert set(result.mod) == set(result.varmap) == set(result.obsmap) == {"protein"}
+    assert result.obs_names.tolist() == ["b", "c"]
+    assert result.obs.columns.tolist() == ["donor"]
+    assert result.varp["feature_mapping"].shape == (1, 1)
+    assert multi.obs.columns.tolist() == ["donor", "extra"]
+    selected = multi.an.select(mod={"rna": an.select(obs=an.col("qc"), x=an.col("g2")), "protein": an.select()})
+    assert selected.mod["rna"].obs.columns.tolist() == ["qc"]
+    assert selected.var_names.tolist() == ["g2", "p"]
+    assert selected.varp["feature_mapping"][0, 1] == 1
+    assert multi.mod["rna"].shape == (2, 2)
+
+
 def test_groups_and_pipe(multi):
     groups = multi.an.group_by(obs=an.col("donor"), var=an.col("kind"))
     sizes = {}
@@ -89,3 +103,10 @@ def test_groups_and_pipe(multi):
     assert multi.an.pipe((lambda *, data: data.n_vars, "data")) == 3
     with pytest.raises(ValueError, match="both the pipe target"):
         multi.an.pipe((len, "data"), data=multi)
+
+
+def test_invalid_operations(multi):
+    with pytest.raises(KeyError, match="unknown"):
+        multi.an.select(mod=["unknown"])
+    with pytest.raises(TypeError, match=r"an\.filter"):
+        multi.an.filter(mod={"rna": an.select()})

@@ -16,3 +16,12 @@ class Filter:
     obsm: Mapping[str, Predicates] | None = None
     varm: Mapping[str, Predicates] | None = None
     layer: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Select:
+    """Columns and features to keep in one modality in ``mdata.an.select(mod=...)``."""
+
+    obs: Predicates | None = None
+    var: Predicates | None = None
+    x: Predicates | None = None
