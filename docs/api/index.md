@@ -50,10 +50,6 @@ See {doc}`core` for operators and examples.
    GroupByAnndata
 ```
 
-## Extensions
-
-Use {func}`anndata.register_anndata_namespace` to {doc}`add your own namespace <extensions>`.
-
 ## Datasets
 
 ```{eval-rst}
@@ -79,7 +75,6 @@ tools
 mudata
 core
 groups
-extensions
 datasets
 types
 ```
