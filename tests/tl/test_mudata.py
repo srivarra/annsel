@@ -30,6 +30,48 @@ def multi():
     return data
 
 
+def test_global_and_local_alignment(multi):
+    result = multi.an.filter(obs=an.col("donor") == "two", mod={"rna": an.filter(var=an.col("keep"))})
+    assert result.is_view
+    assert result.obs_names.tolist() == ["b"]
+    assert result.var_names.tolist() == ["g1", "p"]
+    assert result.mod["protein"].X.item() == 6
+    assert result.mod["rna"].X.item() == 3
+    np.testing.assert_array_equal(result.varp["feature_mapping"].toarray(), [[0, 1], [0, 0]])
+    assert multi.shape == (3, 3)
+
+
+def test_shared_axis_requires_membership_and_all_conditions(multi):
+    op = an.filter(obs=an.col("qc"))
+    result = multi.an.filter(mod={"protein": op, "rna": op}, copy=True)
+    assert not result.is_view
+    assert result.obs_names.tolist() == ["b"]
+    assert multi.an.filter(mod={"rna": op}, obs=an.col("donor") == "one").n_obs == 0
+    assert multi.an.filter(mod={"rna": an.filter(x=an.col("g1") > 4, layer="counts")}).obs_names.tolist() == ["b"]
+
+
+def test_stacked_axis_duplicate_names():
+    left = ad.AnnData(var=pd.DataFrame(index=["same", "other"]))
+    right = ad.AnnData(var=pd.DataFrame(index=["same"]))
+    data = md.MuData({"left": left, "right": right})
+    result = data.an.filter(mod={"left": an.filter(var_names=an.var_names == "other")})
+    assert result.var_names.tolist() == ["other", "same"]
+    assert result.mod["right"].n_vars == 1
+
+
+def test_shared_variables_and_stacked_observations():
+    left = ad.AnnData(
+        obs=pd.DataFrame(index=["a", "b"]),
+        var=pd.DataFrame({"keep": [True, False]}, index=["x", "y"]),
+    )
+    right = ad.AnnData(obs=pd.DataFrame(index=["c"]), var=pd.DataFrame(index=["z", "x"]))
+    data = md.MuData({"left": left, "right": right}, axis=1)
+    result = data.an.filter(mod={"left": an.filter(obs_names=an.obs_names == "b", var=an.col("keep"))})
+    assert result.obs_names.tolist() == ["b", "c"]
+    assert result.var_names.tolist() == ["x"]
+    assert result.mod["right"].var_names.tolist() == ["x"]
+
+
 def test_groups_and_pipe(multi):
     groups = multi.an.group_by(obs=an.col("donor"), var=an.col("kind"))
     sizes = {}

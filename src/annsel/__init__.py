@@ -4,6 +4,7 @@ from importlib.util import find_spec
 from . import datasets
 from .core import col, obs_names, var_names
 from .tl import AnnselAccessor, Group, GroupByAnndata
+from .tl._operations import Filter as filter
 
 if find_spec("mudata") is not None:
     import mudata as _md
@@ -17,6 +18,7 @@ __all__ = [
     "GroupByAnndata",
     "col",
     "datasets",
+    "filter",
     "obs_names",
     "var_names",
 ]
