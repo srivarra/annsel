@@ -1,4 +1,4 @@
-from ._group_by import GroupByAnndata
+from ._group_by import Group, GroupByAnndata
 from .anndata import AnnselAccessor
 
-__all__ = ["AnnselAccessor", "GroupByAnndata"]
+__all__ = ["AnnselAccessor", "Group", "GroupByAnndata"]

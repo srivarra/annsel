@@ -46,6 +46,7 @@ See {doc}`core` for operators and examples.
 .. autosummary::
    :nosignatures:
 
+   Group
    GroupByAnndata
 ```
 

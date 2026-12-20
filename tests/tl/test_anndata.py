@@ -233,8 +233,9 @@ class TestGroupByAnnData:
         adata.obs["key"] = [1, 2, 1]
         adata.obs_names = ["same", "same", "other"]
         groups = {g.obs_values: g for g in adata.an.group_by(obs=an.col("key"))}
-        np.testing.assert_array_equal(groups[1,].adata.X[:, 0], [1, 3])
-        np.testing.assert_array_equal(groups[2,].adata.X[:, 0], [2])
+        assert groups[1,].data is groups[1,].adata
+        np.testing.assert_array_equal(groups[1,].data.X[:, 0], [1, 3])
+        np.testing.assert_array_equal(groups[2,].data.X[:, 0], [2])
 
     def test_group_by_aliased_expression_with_missing_keys(self):
         adata = ad.AnnData(np.arange(4).reshape(1, 4))
@@ -244,8 +245,8 @@ class TestGroupByAnnData:
 
         assert len(groups) == 3
         assert groups[0].var_dict == {"prefix": "A"}
-        np.testing.assert_array_equal(groups[0].adata.X, [[0, 2]])
-        np.testing.assert_array_equal(groups[1].adata.X, [[1]])
+        np.testing.assert_array_equal(groups[0].data.X, [[0, 2]])
+        np.testing.assert_array_equal(groups[1].data.X, [[1]])
         assert groups[2].var_dict == {"prefix": "B"}
 
     def test_group_by_no_kwargs(self, lbm_dataset: ad.AnnData):

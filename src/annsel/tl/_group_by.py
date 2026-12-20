@@ -1,6 +1,5 @@
 from collections.abc import Generator, Iterator
 from dataclasses import dataclass
-from functools import cached_property
 from itertools import product
 from typing import Any
 
@@ -14,101 +13,65 @@ from annsel.core.typing import Predicates
 
 
 @dataclass
-class GroupByAnndata:
-    """Container for grouped AnnData objects and their metadata.
+class Group[T]:
+    """A subset of the input container and its grouping keys.
 
-    Parameters
-    ----------
-    obs_values
-        Values for the observation grouping columns in this group.
-    var_values
-        Values for the variable grouping columns in this group.
-    adata
-        The actual data subset.
-    _obs_predicates
-        Predicates used for observation grouping (internal).
-    _var_predicates
-        Predicates used for variable grouping (internal).
-
-    Returns
-    -------
-    A container for grouped AnnData objects and their metadata.
+    ``data`` preserves the input type. ``obs_dict`` and ``var_dict`` map
+    grouping columns to their values. An ungrouped axis has an empty mapping.
     """
 
-    # Values for those columns in this group
-    obs_values: tuple[str, ...]
-    var_values: tuple[str, ...]
+    data: T
+    obs_dict: dict[str, Any]
+    var_dict: dict[str, Any]
 
-    # The actual data subset
-    adata: ad.AnnData
+    @property
+    def obs_values(self) -> tuple[Any, ...]:
+        """Observation key values in grouping order."""
+        return tuple(self.obs_dict.values())
 
-    # Predicates used for grouping (internal, not shown in repr)
-    _obs_predicates: Predicates | None = None
-    _var_predicates: Predicates | None = None
+    @property
+    def var_values(self) -> tuple[Any, ...]:
+        """Variable key values in grouping order."""
+        return tuple(self.var_dict.values())
 
-    @cached_property
-    def _obs_column_names(self) -> tuple[str, ...]:
-        """Cached property for observation column names."""
-        if self._obs_predicates is None:
-            return ()
-        if isinstance(self._obs_predicates, str | nw.Expr):
-            return _extract_names_from_expr(self._obs_predicates)
-        else:
-            return _extract_names_from_expr(*self._obs_predicates)
 
-    @cached_property
-    def _var_column_names(self) -> tuple[str, ...]:
-        """Cached property for variable column names."""
-        if self._var_predicates is None:
-            return ()
-        if isinstance(self._var_predicates, str | nw.Expr):
-            return _extract_names_from_expr(self._var_predicates)
-        else:
-            return _extract_names_from_expr(*self._var_predicates)
+class GroupByAnndata(Group[ad.AnnData]):
+    """Access an AnnData subset and the annotation values that define its group.
 
-    @cached_property
-    def obs_dict(self):
-        """Dictionary mapping observation column names to their values."""
-        return dict(zip(self._obs_column_names, self.obs_values, strict=False))
+    Retrieve groups from :meth:`annsel.AnnselAccessor.group_by`. The ``adata``
+    attribute holds the subset. ``obs_values`` and ``var_values`` hold tuples
+    in grouping column order. An ungrouped axis has an empty tuple.
 
-    @cached_property
-    def var_dict(self):
-        """Dictionary mapping variable column names to their values."""
-        var_cols = self._var_column_names
-        return dict(zip(var_cols, self.var_values, strict=False))
+    See Also
+    --------
+    annsel.AnnselAccessor.group_by : Iterate over groups on either or both axes.
 
-    def _format_repr_branch(self, indent: str, branch_name: str, cols: tuple[str, ...], vals: tuple[str, ...]) -> str:
-        """Helper to format a branch (Observations or Variables) for __repr__."""
-        repr_str = f"{indent}├── {branch_name}:\n"
-        if cols:
-            for i, (col, val) in enumerate(zip(cols, vals, strict=False)):
-                connector = "└──" if i == len(cols) - 1 else "├──"
-                repr_str += f"{indent}│   {connector} {col}: {val}\n"
-        else:
-            repr_str += f"{indent}│   └── (all {branch_name.lower()})\n"
-        return repr_str
+    Examples
+    --------
+    >>> import annsel as an
+    >>> adata = an.datasets.leukemic_bone_marrow_dataset()
+    >>> group = next(adata.an.group_by(obs=an.col("donor_id")))
+    >>> bool(group.adata.obs["donor_id"].eq(group.obs_dict["donor_id"]).all())
+    True
+    """
 
-    def __repr__(self):
-        """Tree-like representation of the GroupData object."""
-        indent = "  "
-        repr_str = "GroupByAnnData:\n"
+    @property
+    def adata(self) -> ad.AnnData:
+        """The AnnData subset, also available as ``data``."""
+        return self.data
 
-        # Observations branch
-        repr_str += self._format_repr_branch(indent, "Observations", self._obs_column_names, self.obs_values)
-
-        # Variables branch
-        repr_str += self._format_repr_branch(indent, "Variables", self._var_column_names, self.var_values)
-
-        # AnnData branch
-        repr_str += f"{indent}└── AnnData:\n"
-
-        # Get AnnData representation and properly indent it
-        adata_repr = self.adata.__repr__()
-        adata_lines = adata_repr.split("\n")
-        for line in adata_lines:
-            repr_str += f"{indent}    {line}\n"
-
-        return repr_str.rstrip()
+    def __repr__(self) -> str:
+        lines = ["GroupByAnnData:"]
+        for label, keys in (("Observations", self.obs_dict), ("Variables", self.var_dict)):
+            lines.append(f"  ├── {label}:")
+            if not keys:
+                lines.append(f"  │   └── (all {label.lower()})")
+            for i, (column, value) in enumerate(keys.items(), 1):
+                branch = "└──" if i == len(keys) else "├──"
+                lines.append(f"  │   {branch} {column}: {value}")
+        lines.append("  └── AnnData:")
+        lines.extend(f"      {line}" for line in repr(self.data).splitlines())
+        return "\n".join(lines)
 
 
 def _positions(frame: pd.DataFrame) -> pd.DataFrame:
@@ -137,10 +100,4 @@ def _group_by(
 ) -> Generator[GroupByAnndata, None, None]:
     for (obs_keys, rows), (var_keys, cols) in product(_groups(adata.obs, obs), _groups(adata.var, var)):
         subset = adata[rows, cols]
-        yield GroupByAnndata(
-            obs_values=tuple(obs_keys.values()),
-            var_values=tuple(var_keys.values()),
-            adata=subset.copy() if copy else subset,
-            _obs_predicates=tuple(obs_keys),
-            _var_predicates=tuple(var_keys),
-        )
+        yield GroupByAnndata(subset.copy() if copy else subset, obs_keys.copy(), var_keys.copy())

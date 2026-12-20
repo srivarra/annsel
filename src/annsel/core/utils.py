@@ -3,12 +3,7 @@ from functools import reduce
 from operator import and_
 
 import anndata as ad
-import narwhals as nw
 import pandas as pd
-from narwhals._expression_parsing import ExprKind
-
-from annsel.core.typing import Predicates
-
 
 
 def _get_final_indices(
@@ -49,20 +44,3 @@ def _construct_adata_from_indices(
     _adata = adata[obs_idx, var_idx]
 
     return _adata
-
-
-def _extract_names_from_expr(*predicates: Predicates) -> tuple[str, ...]:
-    names: list[str] = []
-    for p in predicates:
-        match p:
-            case nw.Expr():
-                # doesn't handle nested expressions. E.g. for
-                # (nw.col('x') > 5) & (nw.col('y') < 10) it gives ('x',)
-                for node in p._nodes:
-                    if node.kind == ExprKind.COL:
-                        names.extend(node.kwargs["names"])
-            case str():
-                names.append(p)
-            case _:
-                raise ValueError(f"Unknown predicate type: {type(p)}")
-    return tuple(names)
