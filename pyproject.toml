@@ -24,12 +24,10 @@ dynamic = [ "version" ]
 dependencies = [
   "anndata>=0.12.7",
   "narwhals[pandas]>=2.14",
-  "pooch>=1.8.2",
   # for debug logging (referenced from the issue template)
   "session-info2",
-  "tqdm>=4",
-  "universal-pathlib>=0.2",
 ]
+optional-dependencies.datasets = [ "pooch>=1.8.2", "tqdm>=4" ]
 optional-dependencies.mudata = [ "mudata>=0.4.2" ]
 optional-dependencies.mulink = [ "mudata>=0.4.2", "mulink>=0.0.3" ]
 # https://docs.pypi.org/project_metadata/#project-urls
@@ -48,20 +46,26 @@ test = [
   # anndata.tests.helpers (used in tests) needs these; not pulled by core anndata under pre-release resolution
   "dask[array]",
   "fast-array-utils",
+  # the `datasets` extra, used by the test fixtures
+  "pooch>=1.8.2",
   "pytest",
   "pytest-cov>=6",
   "pytest-xdist>=3.6.1",
+  "tqdm>=4",
 ]
 doc = [
   "ipykernel",
   "ipython",
   "pandas",
+  # the `datasets` extra, used by the tutorial notebook
+  "pooch>=1.8.2",
   # executes the tutorial notebook
   "scanpy>=1.11",
   "scverse-doc[full]>=0.5",
   "scverse-misc[sphinx]>=0.1.8",
   "sphinx-autodoc-typehints",
   "sphinxcontrib-bibtex>=1",
+  "tqdm>=4",
 ]
 nb = [ "jupyterlab>=4.3.4" ]
 

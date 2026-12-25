@@ -25,6 +25,28 @@ pip install annsel
 ::::
 :::::
 
+## Optional dependencies
+
+The example datasets in {doc}`api/datasets` need the `datasets` extra:
+
+:::::{tab-set}
+::::{tab-item} uv
+:sync: uv
+
+```bash
+uv add 'annsel[datasets]'
+```
+::::
+
+::::{tab-item} Pip
+:sync: pip
+
+```bash
+pip install 'annsel[datasets]'
+```
+::::
+:::::
+
 ## Development version
 
 Install the latest development version from GitHub:

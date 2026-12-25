@@ -63,13 +63,14 @@ source = { editable = "." }
 dependencies = [
     { name = "anndata" },
     { name = "narwhals", extra = ["pandas"] },
-    { name = "pooch" },
     { name = "session-info2" },
-    { name = "tqdm" },
-    { name = "universal-pathlib" },
 ]
 
 [package.optional-dependencies]
+datasets = [
+    { name = "pooch" },
+    { name = "tqdm" },
+]
 mudata = [
     { name = "mudata" },
 ]
@@ -88,11 +89,13 @@ doc = [
     { name = "ipykernel" },
     { name = "ipython" },
     { name = "pandas" },
+    { name = "pooch" },
     { name = "scanpy" },
     { name = "scverse-doc", extra = ["full"] },
     { name = "scverse-misc", extra = ["sphinx"] },
     { name = "sphinx-autodoc-typehints" },
     { name = "sphinxcontrib-bibtex" },
+    { name = "tqdm" },
 ]
 nb = [
     { name = "jupyterlab" },
@@ -101,9 +104,11 @@ test = [
     { name = "coverage" },
     { name = "dask", extra = ["array"] },
     { name = "fast-array-utils" },
+    { name = "pooch" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
+    { name = "tqdm" },
 ]
 
 [package.metadata]
@@ -113,12 +118,11 @@ requires-dist = [
     { name = "mudata", marker = "extra == 'mulink'", specifier = ">=0.4.2" },
     { name = "mulink", marker = "extra == 'mulink'", specifier = ">=0.0.3" },
     { name = "narwhals", extras = ["pandas"], specifier = ">=2.14" },
-    { name = "pooch", specifier = ">=1.8.2" },
+    { name = "pooch", marker = "extra == 'datasets'", specifier = ">=1.8.2" },
     { name = "session-info2" },
-    { name = "tqdm", specifier = ">=4" },
-    { name = "universal-pathlib", specifier = ">=0.2" },
+    { name = "tqdm", marker = "extra == 'datasets'", specifier = ">=4" },
 ]
-provides-extras = ["mudata", "mulink"]
+provides-extras = ["datasets", "mudata", "mulink"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -130,20 +134,24 @@ doc = [
     { name = "ipykernel" },
     { name = "ipython" },
     { name = "pandas" },
+    { name = "pooch", specifier = ">=1.8.2" },
     { name = "scanpy", specifier = ">=1.11" },
     { name = "scverse-doc", extras = ["full"], specifier = ">=0.5" },
     { name = "scverse-misc", extras = ["sphinx"], specifier = ">=0.1.8" },
     { name = "sphinx-autodoc-typehints" },
     { name = "sphinxcontrib-bibtex", specifier = ">=1" },
+    { name = "tqdm", specifier = ">=4" },
 ]
 nb = [{ name = "jupyterlab", specifier = ">=4.3.4" }]
 test = [
     { name = "coverage" },
     { name = "dask", extras = ["array"] },
     { name = "fast-array-utils" },
+    { name = "pooch", specifier = ">=1.8.2" },
     { name = "pytest" },
     { name = "pytest-cov", specifier = ">=6" },
     { name = "pytest-xdist", specifier = ">=3.6.1" },
+    { name = "tqdm", specifier = ">=4" },
 ]
 
 [[package]]
@@ -2184,15 +2192,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pathlib-abc"
-version = "0.5.2"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d6/cb/448649d7f25d228bf0be3a04590ab7afa77f15e056f8fa976ed05ec9a78f/pathlib_abc-0.5.2.tar.gz", hash = "sha256:fcd56f147234645e2c59c7ae22808b34c364bb231f685ddd9f96885aed78a94c", size = 33342, upload-time = "2025-10-10T18:37:20.524Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/29/c028a0731e202035f0e2e0bfbf1a3e46ad6c628cbb17f6f1cc9eea5d9ff1/pathlib_abc-0.5.2-py3-none-any.whl", hash = "sha256:4c9d94cf1b23af417ce7c0417b43333b06a106c01000b286c99de230d95eefbb", size = 19070, upload-time = "2025-10-10T18:37:19.437Z" },
-]
-
-[[package]]
 name = "patsy"
 version = "1.0.2"
 source = { registry = "https://pypi.org/simple" }
@@ -3886,19 +3885,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5f/ee/6bc65bd375c812026a7af63fe9d09d409382120aff25f2152f1ba12af5ec/umap_learn-0.5.9.post2.tar.gz", hash = "sha256:bdf60462d779bd074ce177a0714ced17e6d161285590fa487f3f9548dd3c31c9", size = 95441, upload-time = "2025-07-03T00:18:02.479Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6b/b1/c24deeda9baf1fd491aaad941ed89e0fed6c583a117fd7b79e0a33a1e6c0/umap_learn-0.5.9.post2-py3-none-any.whl", hash = "sha256:fbe51166561e0e7fab00ef3d516ac2621243b8d15cf4bef9f656d701736b16a0", size = 90146, upload-time = "2025-07-03T00:18:01.042Z" },
-]
-
-[[package]]
-name = "universal-pathlib"
-version = "0.3.7"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "fsspec" },
-    { name = "pathlib-abc" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/d5/96/b58b00ce27cbc37fd3c79944438dd8630d2c39f9467c9e73e1a4a3eec1ef/universal_pathlib-0.3.7.tar.gz", hash = "sha256:36331056fa59a7d7cd3b61b4045f3a3418f446f23ec1a01d281c4510814b4b05", size = 253466, upload-time = "2025-12-03T00:06:43.859Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/77/53c2d3a0413bc55b4c91067a0c41e55451be9b0784d204e4e46ce5abf668/universal_pathlib-0.3.7-py3-none-any.whl", hash = "sha256:fb95117b20b5981f86ef9d887fddbf9c61d3596634ba42cccea444931d87c201", size = 80738, upload-time = "2025-12-03T00:06:41.997Z" },
 ]
 
 [[package]]

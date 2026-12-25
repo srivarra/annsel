@@ -8,6 +8,8 @@
 .. currentmodule:: annsel.datasets
 ```
 
+Downloading datasets needs the `datasets` extra: `pip install 'annsel[datasets]'`.
+
 The examples in {doc}`../notebooks/all_of_annsel` use this dataset.
 The first call downloads the file from CELLxGENE. Subsequent calls use the cached file.
 
