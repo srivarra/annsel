@@ -9,6 +9,46 @@ from scipy.sparse import csc_matrix, csr_matrix
 import annsel as an
 
 
+@pytest.fixture
+def small_adata() -> ad.AnnData:
+    return ad.AnnData(
+        X=np.arange(8.0).reshape(4, 2),
+        obs=pd.DataFrame({"n": [1, 2, 3, 4]}, index=list("wxyz")),
+        var=pd.DataFrame({"m": [1, 2]}, index=["g1", "g2"]),
+        obsm={"emb": np.arange(4.0).reshape(4, 1)},
+        varm={"emb": np.arange(2.0).reshape(2, 1)},
+    )
+
+
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        {"obs": an.col("n") > 100, "x": an.col("g1") >= 0},
+        {"obs": an.col("n") > 100, "obs_names": an.obs_names == "w"},
+        {"obs": an.col("n") > 0, "obsm": {"emb": an.col([0]) < 0}},
+        {"var": an.col("m") > 100, "var_names": an.var_names == "g1"},
+        {"var": an.col("m") > 0, "varm": {"emb": an.col([0]) < 0}},
+    ],
+    ids=["x", "obs_names", "obsm", "var_names", "varm"],
+)
+def test_filter_keeps_nothing_when_one_condition_matches_nothing(small_adata: ad.AnnData, conditions):
+    result = small_adata.an.filter(**conditions)
+
+    empty_axis = 0 if "obs" in conditions else 1
+    assert result.shape[empty_axis] == 0
+    assert result.shape[1 - empty_axis] == small_adata.shape[1 - empty_axis]
+
+
+def test_filter_with_duplicate_names(small_adata: ad.AnnData):
+    small_adata.obs_names = ["w", "w", "y", "z"]
+    small_adata.var_names = ["g", "g"]
+
+    result = small_adata.an.filter(obs=an.col("n") > 1, obs_names=an.obs_names == "w", var=an.col("m") == 2)
+
+    assert result.obs["n"].tolist() == [2]
+    assert result.var["m"].tolist() == [2]
+
+
 @pytest.mark.filter
 class TestFilterAnnData:
     @pytest.mark.parametrize("matrix", [csr_matrix, csc_matrix])

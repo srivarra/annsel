@@ -1,13 +1,16 @@
 from collections.abc import Mapping
+from typing import Literal
 
 import anndata as ad
 import narwhals as nw
+import numpy as np
 import pandas as pd
 from narwhals.typing import Frame
 from scipy.sparse import issparse
 
 from annsel.core.typing import Predicates
-from annsel.core.utils import _construct_adata_from_indices, _get_final_indices
+from annsel.tl._group_by import _positions
+from annsel.tl._operations import Filter
 
 
 @nw.narwhalify
@@ -15,30 +18,37 @@ def _filter_df(df: Frame, *predicates: Predicates) -> Frame:
     return df.filter(*predicates)
 
 
-def _filter_obs(adata: ad.AnnData, *predicates: Predicates) -> pd.Index:
-    return _filter_df(adata.obs, *predicates).index
-
-
-def _filter_var(adata: ad.AnnData, *predicates: Predicates) -> pd.Index:
-    return _filter_df(adata.var, *predicates).index
-
-
-def _filter_x(adata: ad.AnnData, *predicates: Predicates, layer: str | None = None) -> pd.Index:
-    return _filter_df(adata.to_df(layer=layer), *predicates).index
-
-
-def _filter_obs_names(adata: ad.AnnData, *predicates: Predicates) -> pd.Index:
-    return _filter_df(adata.obs_names.to_frame(name="obs_names"), *predicates).index
-
-
-def _filter_var_names(adata: ad.AnnData, *predicates: Predicates) -> pd.Index:
-    return _filter_df(adata.var_names.to_frame(name="var_names"), *predicates).index
-
-
 def _aligned_frame(matrix, index: pd.Index | None = None) -> pd.DataFrame:
     if issparse(matrix):
         return pd.DataFrame.sparse.from_spmatrix(matrix, index=index)
     return pd.DataFrame(matrix, index=index)
+
+
+def _matches(frame: pd.DataFrame, condition: Predicates) -> np.ndarray:
+    # Match by position: index labels can repeat.
+    mask = np.zeros(len(frame), dtype=bool)
+    mask[_filter_df(_positions(frame), condition).index] = True
+    return mask
+
+
+def _mask(data, spec: Filter, axis: Literal["obs", "var"]) -> np.ndarray | None:
+    """Combine all conditions on one axis, or return ``None`` if there are none."""
+    if axis == "obs":
+        frame, condition, names, matrices = data.obs, spec.obs, spec.obs_names, spec.obsm
+    else:
+        frame, condition, names, matrices = data.var, spec.var, spec.var_names, spec.varm
+    if condition is None and names is None and not matrices and (axis != "obs" or spec.x is None):
+        return None
+    mask = np.ones(len(frame), dtype=bool) if condition is None else _matches(frame, condition)
+    if names is not None:
+        mask &= _matches(frame.index.to_frame(name=f"{axis}_names"), names)
+    if matrices:
+        aligned = data.obsm if axis == "obs" else data.varm
+        for key, predicate in matrices.items():
+            mask &= _matches(_aligned_frame(aligned[key]), predicate)
+    if axis == "obs" and spec.x is not None:
+        mask &= _matches(data.to_df(layer=spec.layer), spec.x)
+    return mask
 
 
 def _filter(
@@ -52,32 +62,7 @@ def _filter(
     varm: Mapping[str, Predicates] | None = None,
     layer: str | None = None,
 ) -> ad.AnnData:
-    obs_names_idx = []
-    var_names_idx = []
-
-    if obs is not None:
-        obs_names_idx.append(_filter_obs(adata, obs))
-
-    if obs_names is not None:
-        obs_names_idx.append(_filter_obs_names(adata, obs_names))
-
-    if var is not None:
-        var_names_idx.append(_filter_var(adata, var))
-
-    if var_names is not None:
-        var_names_idx.append(_filter_var_names(adata, var_names))
-
-    if x is not None:
-        obs_names_idx.append(_filter_x(adata, x, layer=layer))
-
-    if obsm is not None:
-        for key, predicates in obsm.items():
-            obs_names_idx.append(_filter_df(_aligned_frame(adata.obsm[key], adata.obs_names), predicates).index)
-
-    if varm is not None:
-        for key, predicates in varm.items():
-            var_names_idx.append(_filter_df(_aligned_frame(adata.varm[key], adata.var_names), predicates).index)
-
-    final_obs_idx = adata.obs_names if not obs_names_idx else _get_final_indices(adata.obs_names, *obs_names_idx)
-    final_var_idx = adata.var_names if not var_names_idx else _get_final_indices(adata.var_names, *var_names_idx)
-    return _construct_adata_from_indices(adata, final_obs_idx, final_var_idx)
+    spec = Filter(obs=obs, var=var, x=x, obs_names=obs_names, var_names=var_names, obsm=obsm, varm=varm, layer=layer)
+    rows = _mask(adata, spec, "obs")
+    cols = _mask(adata, spec, "var")
+    return adata[slice(None) if rows is None else rows, slice(None) if cols is None else cols]
