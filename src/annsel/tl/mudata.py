@@ -9,37 +9,12 @@ from scipy.sparse import csr_matrix
 
 from annsel.core.typing import Predicates
 from annsel.tl._accessor import BaseAccessor
-from annsel.tl._filter import _aligned_frame, _filter_df
-from annsel.tl._group_by import Group, _positions
+from annsel.tl._filter import _mask
+from annsel.tl._group_by import Group
 from annsel.tl._operations import Filter, Select
 from annsel.tl._select import _select_df, _select_x
 
 type Direction = Literal["ancestors", "descendants", "both"]
-
-
-def _matches(frame: pd.DataFrame, condition: Predicates) -> np.ndarray:
-    mask = np.zeros(len(frame), dtype=bool)
-    mask[_filter_df(_positions(frame), condition).index] = True
-    return mask
-
-
-def _mask(data, spec: Filter, axis: Literal["obs", "var"]) -> np.ndarray | None:
-    if axis == "obs":
-        frame, condition, names, matrices = data.obs, spec.obs, spec.obs_names, spec.obsm
-    else:
-        frame, condition, names, matrices = data.var, spec.var, spec.var_names, spec.varm
-    if condition is None and names is None and not matrices and (axis != "obs" or spec.x is None):
-        return None
-    mask = np.ones(len(frame), dtype=bool) if condition is None else _matches(frame, condition)
-    if names is not None:
-        mask &= _matches(frame.index.to_frame(name=f"{axis}_names"), names)
-    if matrices:
-        aligned = data.obsm if axis == "obs" else data.varm
-        for key, predicate in matrices.items():
-            mask &= _matches(_aligned_frame(aligned[key]), predicate)
-    if axis == "obs" and spec.x is not None:
-        mask &= _matches(data.to_df(layer=spec.layer), spec.x)
-    return mask
 
 
 def _restrict(mask: np.ndarray, mapping: np.ndarray, local: np.ndarray, *, shared: bool) -> None:
