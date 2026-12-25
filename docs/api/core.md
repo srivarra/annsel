@@ -33,6 +33,48 @@ See {ref}`tutorial-filter` for examples using the sample dataset.
    var_names
 ```
 
+## Combine columns
+
+These [Narwhals functions](https://narwhals-dev.github.io/narwhals/api-reference/narwhals/) are also available on `an`.
+
+| Function | Result |
+| --- | --- |
+| `an.sum_horizontal("CD3D", "CD3E")` | Sum of the values |
+| `an.mean_horizontal("CD3D", "CD3E")` | Mean of the values |
+| `an.any_horizontal(..., ignore_nulls=True)` | True if any condition is true |
+| `an.all_horizontal(..., ignore_nulls=True)` | True if every condition is true |
+| `an.concat_str("donor", "batch", separator="-")` | Values joined into one string |
+| `an.when(condition).then(value).otherwise(value)` | One of two values, depending on a condition |
+| `an.lit("A")` | A constant. Without it, `then` and `otherwise` read strings as column names. |
+
+Keep cells by their total expression of two genes:
+
+```python
+adata.an.filter(x=an.sum_horizontal("CD3D", "CD3E") > 2)
+```
+
+Group cells by a label you compute:
+
+```python
+depth = an.when(an.col("n_genes") >= 200).then(an.lit("deep")).otherwise(an.lit("shallow"))
+adata.an.group_by(obs=depth.alias("depth"))
+```
+
+## Compare within groups
+
+Add `.over()` to compute a value for each group and compare every row with it.
+This keeps the cell with the most genes from each donor, including ties:
+
+```python
+adata.an.filter(obs=an.col("n_genes") == an.col("n_genes").max().over("donor"))
+```
+
+This keeps cells above the mean for their donor:
+
+```python
+adata.an.filter(obs=an.col("n_genes") > an.col("n_genes").mean().over("donor"))
+```
+
 ## Selectors
 
 `an.selectors` exposes [Narwhals selectors](https://narwhals-dev.github.io/narwhals/api-reference/selectors/).
