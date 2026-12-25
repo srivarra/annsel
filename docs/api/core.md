@@ -119,7 +119,7 @@ An `x` selector that matches no features returns zero variables.
 `Predicates` accepts a single input or an iterable of inputs. The method determines which inputs to use.
 
 - {meth}`~annsel.AnnselAccessor.filter` expects boolean conditions, such as `an.col("age") >= 18`.
-- {meth}`~annsel.AnnselAccessor.select` expects column selections, such as `an.col(["age", "donor"])`.
+- {meth}`~annsel.AnnselAccessor.select` expects column selections, such as `an.col(["age", "donor"])`. For `obs` and `var`, it also accepts computed columns, such as `(an.col("age") >= 18).alias("adult")`.
 - {meth}`~annsel.AnnselAccessor.group_by` expects grouping keys, such as `an.col("donor")`.
 
 ```{eval-rst}
