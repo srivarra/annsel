@@ -4,7 +4,6 @@ from typing import Literal
 
 import mudata as md
 import numpy as np
-import pandas as pd
 from scipy.sparse import csr_matrix
 
 from annsel.core.typing import Predicates
@@ -12,7 +11,7 @@ from annsel.tl._accessor import BaseAccessor
 from annsel.tl._filter import _mask
 from annsel.tl._group_by import Group
 from annsel.tl._operations import Filter, Select
-from annsel.tl._select import _select_df, _select_x
+from annsel.tl._select import _select_columns, _select_x
 
 type Direction = Literal["ancestors", "descendants", "both"]
 
@@ -157,9 +156,3 @@ def _select_annotations(data, obs: Predicates | None, var: Predicates | None) ->
         data.obs = _select_columns(data.obs, obs)
     if var is not None:
         data.var = _select_columns(data.var, var)
-
-
-def _select_columns(frame: pd.DataFrame, columns: Predicates) -> pd.DataFrame:
-    selected = _select_df(frame, columns)
-    # Narwhals drops the row index when no columns match.
-    return selected if len(selected.columns) else frame.iloc[:, :0]

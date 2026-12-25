@@ -208,6 +208,58 @@ class TestPipeAnnData:
 
 @pytest.mark.select
 class TestSelectAnnData:
+    def test_requested_order(self, small_adata: ad.AnnData):
+        small_adata.obs["t"] = list("aabb")
+        small_adata.var["s"] = ["p", "q"]
+        result = small_adata.an.select(obs=an.col(["t", "n"]), var=an.col(["s", "m"]), x=an.col(["g2", "g1"]))
+
+        assert result.obs.columns.tolist() == ["t", "n"]
+        assert result.var.columns.tolist() == ["s", "m"]
+        assert result.var_names.tolist() == ["g2", "g1"]
+        assert result.var["m"].tolist() == [2, 1]
+        np.testing.assert_array_equal(result.X, small_adata.X[:, ::-1])
+
+    def test_computed_annotations(self, small_adata: ad.AnnData):
+        result = small_adata.an.select(
+            obs=[an.col("n") * 2, (an.col("n") > 2).alias("high")],
+            var=(an.col("m") / an.col("m").sum()).alias("share"),
+            x=an.col("g2"),
+        )
+
+        assert result.obs.to_dict("list") == {"n": [2, 4, 6, 8], "high": [False, False, True, True]}
+        assert result.obs_names.equals(small_adata.obs_names)
+        assert result.var["share"].tolist() == [pytest.approx(2 / 3)]
+        assert small_adata.obs["n"].tolist() == [1, 2, 3, 4]
+
+    @pytest.mark.parametrize("expr", [an.col("n").mean(), an.col("n").filter(an.col("n") > 2)])
+    def test_reject_wrong_length_annotations(self, small_adata: ad.AnnData, expr):
+        with pytest.raises(ValueError, match="one value per axis entry"):
+            small_adata.an.select(obs=expr)
+
+    @pytest.mark.parametrize("expr", [an.col("g1") * 2, an.col("g1").alias("new"), [an.col("g2"), an.col("g1") + 1]])
+    def test_reject_computed_features(self, small_adata: ad.AnnData, expr):
+        with pytest.raises(ValueError, match="cannot rename or compute"):
+            small_adata.an.select(x=expr)
+
+    def test_duplicate_names(self, small_adata: ad.AnnData):
+        small_adata.obs_names = ["w", "w", "y", "z"]
+        small_adata.var_names = ["g", "g"]
+        result = small_adata.an.select(obs=(an.col("n") * 2).alias("d"), var=an.col("m"))
+
+        assert result.obs_names.tolist() == ["w", "w", "y", "z"]
+        assert result.obs["d"].tolist() == [2, 4, 6, 8]
+        assert result.shape == small_adata.shape
+
+    def test_backed(self, small_adata: ad.AnnData, tmp_path):
+        small_adata.write_h5ad(tmp_path / "small.h5ad")
+        backed = ad.read_h5ad(tmp_path / "small.h5ad", backed="r")
+
+        assert backed.an.select(x=an.col("g2")).isbacked
+        result = backed.an.select(obs=an.col("n"), x=an.col("g2"))
+        assert not result.isbacked
+        np.testing.assert_array_equal(result.X, small_adata.X[:, [1]])
+        backed.file.close()
+
     def test_annotation_selectors(self):
         from annsel import selectors as cs
 

@@ -100,19 +100,27 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
         Parameters
         ----------
         obs
-            Columns to keep in ``adata.obs``. All observations remain.
+            Columns to keep in ``adata.obs``, or expressions that compute new
+            ones. All observations remain.
         var
-            Columns to keep in ``adata.var``. This does not select genes.
+            Columns to keep in ``adata.var``, or expressions that compute new
+            ones. This does not select genes.
         x
             Features to keep by name in ``adata.var_names``. This also subsets
             the rows of ``adata.var`` and other variable-aligned data.
         copy
-            Make an additional copy of the result.
+            Return an independent copy instead of a view when only ``x`` is given.
 
         Returns
         -------
-        An AnnData object with the selected columns. Omitted arguments keep all
-        columns on the corresponding table or matrix.
+        An AnnData object with the selected columns in the order you list them.
+        Omitted arguments keep all columns on the corresponding table or matrix.
+
+        Raises
+        ------
+        ValueError
+            If an ``obs`` or ``var`` expression changes the length of the axis,
+            or if ``x`` renames or computes a feature.
 
         See Also
         --------
@@ -123,8 +131,8 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
         -----
         Use ``an.selectors`` to select columns by name pattern or dtype.
         For ``x``, selectors use the variable names and the matrix dtype without
-        densifying sparse matrices. Assigning annotation tables can materialize
-        the AnnData view even when ``copy=False``.
+        densifying sparse matrices. Selecting ``obs`` or ``var`` always returns
+        a copy, which loads the result into memory if ``adata`` is backed.
 
         Examples
         --------
@@ -138,7 +146,13 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
         >>> subset.shape
         (31586, 1)
 
+        Compute a column by giving an expression a new name:
+
+        >>> scaled = (an.col("vst.mean") * 2).alias("double_mean")
+        >>> adata.an.select(var=scaled).var.columns.tolist()
+        ['double_mean']
+
         See :ref:`tutorial-select` for the distinction between ``var`` and ``x``.
         """
         _adata = _select(self._obj, obs, var, x)
-        return _adata if not copy else _adata.copy()
+        return _adata.copy() if copy and _adata.is_view else _adata

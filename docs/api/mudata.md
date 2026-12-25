@@ -28,6 +28,8 @@ On a shared axis, each filtered modality must contain the observation or feature
 subset = mdata.an.select(mod=["rna", "protein"], obs=an.col(["cell_type", "donor"]))
 ```
 
+`obs` and `var` also accept computed columns, such as `(an.col("n_genes") >= 200).alias("passes_qc")`. Features stay in their original order.
+
 To select local annotations or features, use a mapping instead of a list. Only the named modalities remain. An empty `an.select()` keeps all columns in that modality.
 
 ```python
