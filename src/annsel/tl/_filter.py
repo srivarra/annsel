@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Literal
 
 import anndata as ad
@@ -31,6 +31,52 @@ def _matches(frame: pd.DataFrame, condition: Predicates) -> np.ndarray:
     return mask
 
 
+def _referenced_columns(condition: object) -> set[object] | None:
+    """Collect the column names a condition may read, or return ``None`` if they depend on the data.
+
+    The result can include names that are not columns, such as string literals.
+    """
+    if isinstance(condition, str):
+        return {condition}
+    if isinstance(condition, nw.Expr):
+        # Narwhals has no public API for this. Without the attribute, read every column.
+        nodes = getattr(condition, "_nodes", None)
+        if nodes is None:
+            return None
+        parts: list[object] = []
+        for node in nodes:
+            parts.extend(node.exprs)
+            if node.name == "col":
+                parts.extend(node.kwargs["names"])
+            elif node.name == "over":
+                parts.extend(node.kwargs["partition_by"])
+                parts.extend(node.kwargs["order_by"])
+        first = nodes[0]
+        # `all`, `nth`, `exclude`, `len` and selectors take no names up front.
+        if not first.exprs and first.name not in ("col", "lit"):
+            return None
+    elif isinstance(condition, list | tuple):
+        parts = list(condition)
+    else:
+        return set()
+    names: set[object] = set()
+    for part in parts:
+        found = _referenced_columns(part)
+        if found is None:
+            return None
+        names |= found
+    return names
+
+
+def _x_frame(adata: ad.AnnData, condition: Predicates, layer: str | None) -> pd.DataFrame:
+    """Convert the features used by a condition to a dense table."""
+    names = _referenced_columns(condition)
+    if names is not None:
+        return adata[:, adata.var_names.isin(names)].to_df(layer=layer)
+    # `to_df` cannot read a backed matrix directly, but it can read a view.
+    return (adata[:, :] if adata.isbacked else adata).to_df(layer=layer)
+
+
 def _mask(data, spec: Filter, axis: Literal["obs", "var"]) -> np.ndarray | None:
     """Combine all conditions on one axis, or return ``None`` if there are none."""
     if axis == "obs":
@@ -47,7 +93,10 @@ def _mask(data, spec: Filter, axis: Literal["obs", "var"]) -> np.ndarray | None:
         for key, predicate in matrices.items():
             mask &= _matches(_aligned_frame(aligned[key]), predicate)
     if axis == "obs" and spec.x is not None:
-        mask &= _matches(data.to_df(layer=spec.layer), spec.x)
+        x = spec.x
+        if isinstance(x, Iterable) and not isinstance(x, str | nw.Expr | nw.Series):
+            x = list(x)
+        mask &= _matches(_x_frame(data, x, spec.layer), x)
     return mask
 
 

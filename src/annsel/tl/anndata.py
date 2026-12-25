@@ -60,6 +60,11 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
         -------
         The subset of observations and variables, with aligned annotations.
 
+        Raises
+        ------
+        ValueError
+            If you pass ``layer`` without ``x``.
+
         See Also
         --------
         annsel.AnnselAccessor.select : Keep columns by name.
@@ -68,8 +73,8 @@ class AnnselAccessor(BaseAccessor[ad.AnnData, GroupByAnndata]):
         Notes
         -----
         A tuple of conditions requires all of them to match. Use ``|`` for alternatives.
-        Filtering with ``x`` calls :meth:`anndata.AnnData.to_df`, which converts
-        the entire matrix or layer to a dense array if it is sparse.
+        Filtering with ``x`` converts the features named in the condition to a
+        dense table. Selectors and ``nw.all()`` convert the entire matrix or layer.
 
         Examples
         --------
