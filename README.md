@@ -51,6 +51,7 @@ For the development version and more details, see the [installation][link-instal
 ## Examples
 
 `annsel` comes with a small dataset from Cell X Gene to help you get familiar with the API.
+Downloading it needs the `datasets` extra: `pip install 'annsel[datasets]'`.
 
 ```python
 import annsel as an

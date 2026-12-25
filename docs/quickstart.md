@@ -3,6 +3,8 @@
 annsel adds an `an` accessor to {class}`~anndata.AnnData` objects once it is imported.
 Its methods take {func}`an.col <annsel.core.expr.col>` expressions, built on [narwhals][], to {meth}`~annsel.AnnselAccessor.filter`, {meth}`~annsel.AnnselAccessor.select` and {meth}`~annsel.AnnselAccessor.group_by` the `obs` and `var` axes.
 
+The example dataset needs the `datasets` extra: `pip install 'annsel[datasets]'`.
+
 ```python
 import annsel as an
 

@@ -1,10 +1,9 @@
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Literal
 
 import anndata as ad
-import pooch
-from upath import UPath
 
 ANNSEL_OS_CACHE = "annsel-cxg-datasets"
 
@@ -58,13 +57,25 @@ class CXRDatasetsRegistry(Enum):
         """
         return self.value.sha256
 
-    def fetch(self) -> UPath:
+    def fetch(self) -> Path:
         """Download and return the path to the dataset.
 
         Returns
         -------
         The absolute path to the dataset.
+
+        Raises
+        ------
+        ImportError
+            If the ``datasets`` extra is not installed.
         """
+        try:
+            import pooch
+            import tqdm  # noqa: F401  # pooch needs it for the progress bar
+        except ImportError as e:
+            msg = "Downloading datasets needs extra dependencies: pip install 'annsel[datasets]'"
+            raise ImportError(msg) from e
+
         p = pooch.create(
             path=pooch.os_cache(ANNSEL_OS_CACHE),
             base_url=CZI_DATASETS_BASE_URL,
@@ -72,7 +83,7 @@ class CXRDatasetsRegistry(Enum):
                 self.fname: self.sha256,
             },
         )
-        return UPath(p.fetch(self.fname, progressbar=True))
+        return Path(p.fetch(self.fname, progressbar=True))
 
 
 def leukemic_bone_marrow_dataset(
@@ -93,6 +104,7 @@ def leukemic_bone_marrow_dataset(
 
     Notes
     -----
+    Requires the ``datasets`` extra: ``pip install 'annsel[datasets]'``.
     The first call downloads 25.7 MB from `CELLxGENE`_.
 
     .. _CELLxGENE: https://cellxgene.cziscience.com/e/b3a5a10f-b1cb-4e8e-abce-bf345448625b.cxg/
@@ -108,7 +120,7 @@ def leukemic_bone_marrow_dataset(
     >>> adata.shape
     (31586, 458)
     """
-    _adata_path: UPath = CXRDatasetsRegistry.LEUKEMIC_BONE_MARROW_DONORS.fetch()
+    _adata_path: Path = CXRDatasetsRegistry.LEUKEMIC_BONE_MARROW_DONORS.fetch()
 
     adata = ad.io.read_h5ad(
         str(_adata_path),
