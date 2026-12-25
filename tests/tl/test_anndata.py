@@ -39,6 +39,64 @@ def test_filter_keeps_nothing_when_one_condition_matches_nothing(small_adata: ad
     assert result.shape[1 - empty_axis] == small_adata.shape[1 - empty_axis]
 
 
+X_CONDITIONS = {
+    "col": an.col("g1") > 2,
+    "cols": an.col("g1", "g2") > 2,
+    "combined": (an.col("g1") > 2) & (an.col("g2") < 7),
+    "tuple": (an.col("g1") > 2, an.col("g2") < 7),
+    "horizontal": nw.sum_horizontal("g1", an.col("g2")) > 6,
+    "when": nw.when(an.col("g1") > 2).then(an.col("g2")).otherwise(nw.lit(0)) > 5,
+    "over": an.col("g1") == an.col("g1").max().over("g3"),
+    "all": nw.all() > 2,
+    "nth": nw.nth(1) > 2,
+    "exclude": nw.exclude("g1") > 2,
+    "selector": an.selectors.matches("^g[12]") > 2,
+    "literal": nw.lit(True) & (an.col("g1") > 2),
+}
+
+
+@pytest.mark.parametrize("matrix", [np.asarray, csr_matrix, csc_matrix])
+@pytest.mark.parametrize("backed", [False, True])
+@pytest.mark.parametrize("name", list(X_CONDITIONS))
+def test_filter_x_matches_dense_table(tmp_path, matrix, backed, name):
+    values = np.array([[0, 1, 3], [2, 3, 3], [4, 5, 4], [6, 7, 4]], dtype=np.float32)
+    adata = ad.AnnData(matrix(values), layers={"double": matrix(values * 2)})
+    adata.var_names = ["g1", "g2", "g3"]
+    condition = X_CONDITIONS[name]
+    if backed:
+        adata.write_h5ad(tmp_path / "x.h5ad")
+        adata = ad.read_h5ad(tmp_path / "x.h5ad", backed="r")
+
+    for layer, scale in ((None, 1), ("double", 2)):
+        table = pd.DataFrame(values * scale, index=adata.obs_names, columns=adata.var_names)
+        conditions = condition if isinstance(condition, tuple) else (condition,)
+        expected = nw.from_native(table).filter(*conditions).to_native().index.tolist()
+        assert adata.an.filter(x=condition, layer=layer).obs_names.tolist() == expected
+    if backed:
+        adata.file.close()
+
+
+def test_filter_x_reads_only_named_features(small_adata: ad.AnnData, monkeypatch: pytest.MonkeyPatch):
+    widths = []
+    to_df = ad.AnnData.to_df
+    monkeypatch.setattr(ad.AnnData, "to_df", lambda self, **kw: widths.append(self.n_vars) or to_df(self, **kw))
+
+    assert small_adata.an.filter(x=(c for c in [an.col("g1") > 2])).obs_names.tolist() == ["y", "z"]
+    assert widths == [1]
+
+
+def test_filter_x_unknown_feature(small_adata: ad.AnnData):
+    with pytest.raises(nw.exceptions.ColumnNotFoundError, match="missing"):
+        small_adata.an.filter(x=an.col("missing") > 0)
+
+
+def test_filter_layer_requires_x(small_adata: ad.AnnData):
+    with pytest.raises(ValueError, match="layer only applies to x"):
+        small_adata.an.filter(obs=an.col("n") > 1, layer="counts")
+    with pytest.raises(ValueError, match="layer only applies to x"):
+        an.filter(layer="counts")
+
+
 def test_filter_with_duplicate_names(small_adata: ad.AnnData):
     small_adata.obs_names = ["w", "w", "y", "z"]
     small_adata.var_names = ["g", "g"]
