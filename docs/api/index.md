@@ -50,6 +50,7 @@ With [MuLink](mudata.md#follow-mulink-feature-links), `filter` can also keep lin
 
 Use `an.col` for columns and `an.obs_names` or `an.var_names` for index labels.
 Use [`an.selectors`](core.md#selectors) to choose columns by name pattern or dtype.
+Use [functions such as `an.sum_horizontal`](core.md#combine-columns) to combine several columns.
 See {doc}`core` for operators and examples.
 
 ```{eval-rst}
