@@ -51,6 +51,7 @@ X_CONDITIONS = {
     "nth": nw.nth(1) > 2,
     "exclude": nw.exclude("g1") > 2,
     "selector": an.selectors.matches("^g[12]") > 2,
+    "dtype": an.selectors.by_dtype(nw.Float32) > 2,
     "literal": nw.lit(True) & (an.col("g1") > 2),
 }
 

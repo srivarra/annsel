@@ -72,9 +72,15 @@ def _x_frame(adata: ad.AnnData, condition: Predicates, layer: str | None) -> pd.
     """Convert the features used by a condition to a dense table."""
     names = _referenced_columns(condition)
     if names is not None:
-        return adata[:, adata.var_names.isin(names)].to_df(layer=layer)
-    # `to_df` cannot read a backed matrix directly, but it can read a view.
-    return (adata[:, :] if adata.isbacked else adata).to_df(layer=layer)
+        adata = adata[:, adata.var_names.isin(names)]
+    elif adata.isbacked:
+        # `to_df` cannot read a backed matrix directly, but it can read a view.
+        adata = adata[:, :]
+    frame = adata.to_df(layer=layer)
+    # Newer AnnData versions return sparse columns, which Narwhals does not support.
+    if any(isinstance(dtype, pd.SparseDtype) for dtype in frame.dtypes):
+        return pd.DataFrame(frame.sparse.to_coo().toarray(), index=frame.index, columns=frame.columns)
+    return frame
 
 
 def _mask(data, spec: Filter, axis: Literal["obs", "var"]) -> np.ndarray | None:
