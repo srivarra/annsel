@@ -17,6 +17,10 @@ class Filter:
     varm: Mapping[str, Predicates] | None = None
     layer: str | None = None
 
+    def __post_init__(self) -> None:
+        if self.layer is not None and self.x is None:
+            raise ValueError("layer only applies to x conditions. Pass x as well")
+
 
 @dataclass(frozen=True, kw_only=True)
 class Select:
