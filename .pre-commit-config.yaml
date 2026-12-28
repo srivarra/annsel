@@ -13,12 +13,12 @@ repos:
         # Keep Biome's pre-2.6 scope. MyST and workflow YAML have their own syntax.
         exclude: ^\.cruft\.json$|\.(md|ya?ml)$
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.31.4
+    rev: v2.31.6
     hooks:
       - id: pyproject-fmt
         args: [--no-generate-python-version-classifiers]
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.7
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         types_or: [python, pyi, jupyter]
